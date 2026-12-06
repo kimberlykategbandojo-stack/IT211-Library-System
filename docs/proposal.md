@@ -87,6 +87,7 @@ The application separates its responsibilities across Java classes:
 | `BorrowingRecord` | Represents a borrowing, due date, return, or extension. |
 | `Reservation` | Represents a student's reservation and its status. |
 | `DigitalReceipt` | Represents a receipt for a successful borrowing. |
+| `DamageAssessment` and its subclasses | Represent return damage categories; each subtype supplies its own fee through an overridden method. `LibraryService` uses this family when processing every return. |
 
 This design uses encapsulation to keep data with the objects it describes and separates HTTP handling, business rules, and storage. The browser communicates with the server through HTTP requests; the Java service validates and processes operations before data is saved.
 

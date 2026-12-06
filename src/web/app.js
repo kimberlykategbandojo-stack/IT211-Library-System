@@ -603,8 +603,10 @@
       });
   }
 
+  const penaltyPaymentLabels = new Map([['lost', 'lost-book'], ['expired', 'expired-reservation']]);
+
   function askPayPenalty(relatedId, type) {
-    const label = type === 'lost' ? 'lost-book' : 'expired-reservation';
+    const label = penaltyPaymentLabels.get(type) || 'expired-reservation';
     openConfirm('Settle ' + label + ' penalty',
       'Mark this ' + label + ' penalty as paid? (This simulates a cash payment - no real money changes hands.)',
       async () => {
@@ -847,51 +849,63 @@
       list.innerHTML = '<div class="empty-state">You have no penalties. Great job!</div>';
       return;
     }
-    list.innerHTML = visible.map(p => {
-      if (p.type === 'expired-reservation') {
-        return `
-          <div class="record overdue">
-            <div class="record-head">
-              <div>
-                <div class="record-title">${escapeHtml(p.bookTitle)}</div>
-                <div class="record-sub">EXPIRED RESERVATION &middot; ${escapeHtml(p.reservationId)}</div>
-              </div>
-              <span class="badge badge-expired">EXPIRED</span>
-            </div>
-            <div class="record-meta">
-              <div><div class="label">Reserve Date</div><div class="value">${escapeHtml(p.reserveDate)}</div></div>
-              <div><div class="label">Expiry Date</div><div class="value">${escapeHtml(p.expiryDate)}</div></div>
-              <div><div class="label">Penalty</div><div class="value danger">&#8369;${p.expiredPenalty}</div></div>
-              <div><div class="label">Status</div><div class="value ${p.paid ? 'success' : 'danger'}">${p.paid ? 'Settled' : 'Unpaid'}</div></div>
-            </div>
-            ${p.canPay ? `<div class="record-actions"><button class="btn btn-primary btn-sm" data-action="pay-penalty" data-type="expired" data-id="${escapeHtml(p.reservationId)}">Settle Penalty</button></div>` : ''}
-          </div>`;
-      }
-      // Borrowing penalty
-      const parts = [];
-      if (p.overduePenalty > 0) parts.push(`Overdue (${p.overdueDays}d): \u20B1${p.overduePenalty}`);
-      if (p.damagePenalty > 0) parts.push(`Damage (${p.damageCategory}): \u20B1${p.damagePenalty}`);
-      if (p.lost) parts.push(`Lost book: \u20B1${p.lostPenalty}`);
-      const summary = parts.join(' &middot; ') || 'No penalty';
-      return `
-        <div class="record ${p.lost ? 'overdue' : (p.status === 'RETURNED' ? 'returned' : '')}">
-          <div class="record-head">
-            <div>
-              <div class="record-title">${escapeHtml(p.bookTitle)}</div>
-              <div class="record-sub">${escapeHtml(p.recordId)} &middot; ${escapeHtml(p.status)}</div>
-            </div>
-            <span class="badge ${p.lost ? 'badge-lost' : (p.overdueDays > 0 ? 'badge-overdue' : 'badge-borrowed')}">${escapeHtml(p.status)}</span>
-          </div>
-          <div class="record-meta">
-            <div><div class="label">Due Date</div><div class="value">${escapeHtml(p.dueDate)}</div></div>
-            ${p.returnDate ? `<div><div class="label">Return Date</div><div class="value">${escapeHtml(p.returnDate)}</div></div>` : ''}
-            <div><div class="label">Penalty Breakdown</div><div class="value ${p.totalPenalty > 0 ? 'danger' : 'success'}">${summary}</div></div>
-            <div><div class="label">Total</div><div class="value danger">&#8369;${p.totalPenalty}</div></div>
-          </div>
-          ${p.canPay ? `<div class="record-actions"><button class="btn btn-primary btn-sm" data-action="pay-penalty" data-type="lost" data-id="${escapeHtml(p.recordId)}">Settle Lost-Book Penalty</button></div>` : ''}
-        </div>`;
-    }).join('');
+    list.innerHTML = visible.map(renderPenalty).join('');
     bindRecordActions(list);
+  }
+
+  const penaltyRenderers = new Map([
+    ['borrowing', renderBorrowingPenalty],
+    ['expired-reservation', renderExpiredReservationPenalty],
+  ]);
+
+  function renderPenalty(penalty) {
+    const render = penaltyRenderers.get(penalty.type) || renderBorrowingPenalty;
+    return render(penalty);
+  }
+
+  function renderExpiredReservationPenalty(p) {
+    return `
+      <div class="record overdue">
+        <div class="record-head">
+          <div>
+            <div class="record-title">${escapeHtml(p.bookTitle)}</div>
+            <div class="record-sub">EXPIRED RESERVATION &middot; ${escapeHtml(p.reservationId)}</div>
+          </div>
+          <span class="badge badge-expired">EXPIRED</span>
+        </div>
+        <div class="record-meta">
+          <div><div class="label">Reserve Date</div><div class="value">${escapeHtml(p.reserveDate)}</div></div>
+          <div><div class="label">Expiry Date</div><div class="value">${escapeHtml(p.expiryDate)}</div></div>
+          <div><div class="label">Penalty</div><div class="value danger">&#8369;${p.expiredPenalty}</div></div>
+          <div><div class="label">Status</div><div class="value ${p.paid ? 'success' : 'danger'}">${p.paid ? 'Settled' : 'Unpaid'}</div></div>
+        </div>
+        ${p.canPay ? `<div class="record-actions"><button class="btn btn-primary btn-sm" data-action="pay-penalty" data-type="expired" data-id="${escapeHtml(p.reservationId)}">Settle Penalty</button></div>` : ''}
+      </div>`;
+  }
+
+  function renderBorrowingPenalty(p) {
+    const parts = [];
+    if (p.overduePenalty > 0) parts.push(`Overdue (${p.overdueDays}d): \u20B1${p.overduePenalty}`);
+    if (p.damagePenalty > 0) parts.push(`Damage (${p.damageCategory}): \u20B1${p.damagePenalty}`);
+    if (p.lost) parts.push(`Lost book: \u20B1${p.lostPenalty}`);
+    const summary = parts.join(' &middot; ') || 'No penalty';
+    return `
+      <div class="record ${p.lost ? 'overdue' : (p.status === 'RETURNED' ? 'returned' : '')}">
+        <div class="record-head">
+          <div>
+            <div class="record-title">${escapeHtml(p.bookTitle)}</div>
+            <div class="record-sub">${escapeHtml(p.recordId)} &middot; ${escapeHtml(p.status)}</div>
+          </div>
+          <span class="badge ${p.lost ? 'badge-lost' : (p.overdueDays > 0 ? 'badge-overdue' : 'badge-borrowed')}">${escapeHtml(p.status)}</span>
+        </div>
+        <div class="record-meta">
+          <div><div class="label">Due Date</div><div class="value">${escapeHtml(p.dueDate)}</div></div>
+          ${p.returnDate ? `<div><div class="label">Return Date</div><div class="value">${escapeHtml(p.returnDate)}</div></div>` : ''}
+          <div><div class="label">Penalty Breakdown</div><div class="value ${p.totalPenalty > 0 ? 'danger' : 'success'}">${summary}</div></div>
+          <div><div class="label">Total</div><div class="value danger">&#8369;${p.totalPenalty}</div></div>
+        </div>
+        ${p.canPay ? `<div class="record-actions"><button class="btn btn-primary btn-sm" data-action="pay-penalty" data-type="lost" data-id="${escapeHtml(p.recordId)}">Settle Lost-Book Penalty</button></div>` : ''}
+      </div>`;
   }
 
   async function showReceipt(receiptNo) {

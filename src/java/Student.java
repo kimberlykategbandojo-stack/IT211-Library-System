@@ -74,4 +74,15 @@ public class Student extends LibraryEntity {
     public void setRegisteredAt(String registeredAt) {
         this.registeredAt = Validation.requireTimestamp(registeredAt, "Registration timestamp");
     }
+
+    @Override
+    void appendStorageRecord(StringBuilder sb) {
+        sb.append("STUDENT")
+          .append('|').append(FileStorage.escape(getStudentId()))
+          .append('|').append(FileStorage.escape(getFullName()))
+          .append('|').append(FileStorage.escape(getPhone()))
+          .append('|').append(isAgreedTerms())
+          .append('|').append(FileStorage.escape(getRegisteredAt()))
+          .append('\n');
+    }
 }

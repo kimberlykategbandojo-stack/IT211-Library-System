@@ -1,3 +1,6 @@
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 /**
  * BorrowingRecord.java
  *
@@ -8,7 +11,7 @@
  *   - Enumerated status to avoid invalid state strings.
  *   - Behavioural helper (isOverdue) that belongs to the entity itself.
  */
-public class BorrowingRecord extends LibraryEntity {
+public class BorrowingRecord extends LibraryEntity implements PayablePenalty {
 
     public enum Status {
         ACTIVE,    // Currently borrowed, not yet returned
@@ -224,5 +227,43 @@ public class BorrowingRecord extends LibraryEntity {
             throw new IllegalArgumentException("A settled lost-book penalty cannot be unpaid.");
         }
         this.paidLost = paidLost;
+    }
+
+    @Override
+    void appendStorageRecord(StringBuilder sb) {
+        sb.append("BORROW")
+          .append('|').append(FileStorage.escape(getRecordId()))
+          .append('|').append(FileStorage.escape(getStudentId()))
+          .append('|').append(FileStorage.escape(getBookId()))
+          .append('|').append(FileStorage.escape(getBorrowDate()))
+          .append('|').append(FileStorage.escape(getDueDate()))
+          .append('|').append(isExtended())
+          .append('|').append(FileStorage.escape(getReturnDate()))
+          .append('|').append(getStatus().name())
+          .append('|').append(FileStorage.escape(getDamageCategory()))
+          .append('|').append(getDamagePenalty())
+          .append('|').append(getOverduePenalty())
+          .append('|').append(FileStorage.escape(getReceiptNo()))
+          .append('|').append(isLost())
+          .append('|').append(getLostPenalty())
+          .append('|').append(FileStorage.escape(getLostDate()))
+          .append('|').append(isPaidLost())
+          .append('\n');
+    }
+
+    @Override
+    public Map<String, Object> settle(String studentId) {
+        Map<String, Object> res = new LinkedHashMap<>();
+        if (!getStudentId().equals(studentId)) {
+            return PayablePenalty.error("This penalty does not belong to your account.");
+        }
+        if (!isLost()) return PayablePenalty.error("This borrowing record has no lost-book penalty.");
+        if (isPaidLost()) return PayablePenalty.error("This lost-book penalty has already been paid.");
+        setPaidLost(true);
+        res.put("success", true);
+        res.put("type", "lost");
+        res.put("amount", getLostPenalty());
+        res.put("message", "Lost-book penalty of \u20B1" + getLostPenalty() + " settled.");
+        return res;
     }
 }

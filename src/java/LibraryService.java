@@ -49,8 +49,11 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
 
 public class LibraryService {
 
@@ -76,6 +79,20 @@ public class LibraryService {
     private final Map<String, Reservation>      reservations = new LinkedHashMap<>();
     private final Map<String, DigitalReceipt>   receipts     = new LinkedHashMap<>();
 
+    private static final class PenaltyLookup {
+        final Function<String, PayablePenalty> find;
+        final String missingMessage;
+
+        PenaltyLookup(Function<String, PayablePenalty> find, String missingMessage) {
+            this.find = find;
+            this.missingMessage = missingMessage;
+        }
+    }
+
+    private final Map<String, PenaltyLookup> penaltyLookups = Map.of(
+            "lost", new PenaltyLookup(borrowings::get, "Borrowing record not found."),
+            "expired", new PenaltyLookup(reservations::get, "Reservation not found."));
+
     // ----- sequence counters (persisted) ---------------------------------
     private int borrowSeq     = 0;
     private int receiptSeq    = 0;
@@ -98,6 +115,14 @@ public class LibraryService {
     // =====================================================================
     //  Persistence
     // =====================================================================
+    private static final Map<String, BiConsumer<LibraryService, String[]>> RECORD_READERS = Map.of(
+            "STUDENT", LibraryService::loadStudent,
+            "BOOK", LibraryService::loadBook,
+            "BORROW", LibraryService::loadBorrowing,
+            "RESERVE", LibraryService::loadReservation,
+            "RECEIPT", LibraryService::loadReceipt,
+            "COUNTER", LibraryService::loadCounters);
+
     private void load() {
         try {
             List<String> lines = storage.readAllLines();
@@ -107,94 +132,9 @@ public class LibraryService {
                 if (line.isEmpty() || line.startsWith("#")) continue;
                 String[] p = FileStorage.splitRecord(line);
                 if (p.length == 0) continue;
-                String type = p[0];
                 try {
-                    switch (type) {
-                        case "STUDENT": {
-                            Student s = new Student(
-                                    p.length > 1 ? p[1] : "",
-                                    p.length > 2 ? p[2] : "",
-                                    p.length > 3 ? p[3] : "",
-                                    p.length > 4 && "true".equalsIgnoreCase(p[4]),
-                                    p.length > 5 ? p[5] : "");
-                            students.put(s.getStudentId(), s);
-                            break;
-                        }
-                        case "BOOK": {
-                            Book b = new Book();
-                            b.setBookId(p.length > 1 ? p[1] : "");
-                            b.setTitle(p.length > 2 ? p[2] : "");
-                            b.setAuthor(p.length > 3 ? p[3] : "");
-                            b.setCategory(p.length > 4 ? p[4] : "");
-                            b.setDescription(p.length > 5 ? p[5] : "");
-                            b.setCoverColor(p.length > 6 ? p[6] : "#1f2937");
-                            b.setStatus(Book.statusFromString(p.length > 7 ? p[7] : "AVAILABLE"));
-                            b.setTotalCopies(p.length > 8 ? parseIntSafe(p[8]) : 1);
-                            // availableCopies defaults to totalCopies for old records that don't have it
-                            b.setAvailableCopies(p.length > 9 ? parseIntSafe(p[9]) : b.getTotalCopies());
-                            books.put(b.getBookId(), b);
-                            break;
-                        }
-                        case "BORROW": {
-                            BorrowingRecord r = new BorrowingRecord();
-                            r.setRecordId(p.length > 1 ? p[1] : "");
-                            r.setStudentId(p.length > 2 ? p[2] : "");
-                            r.setBookId(p.length > 3 ? p[3] : "");
-                            r.setBorrowDate(p.length > 4 ? p[4] : "");
-                            r.setDueDate(p.length > 5 ? p[5] : "");
-                            r.setExtended(p.length > 6 && "true".equalsIgnoreCase(p[6]));
-                            r.setLost(p.length > 13 && "true".equalsIgnoreCase(p[13]));
-                            r.setLostDate(p.length > 15 ? p[15] : "");
-                            r.setReturnDate(p.length > 7 ? p[7] : "");
-                            r.setStatus(BorrowingRecord.statusFromString(p.length > 8 ? p[8] : "ACTIVE"));
-                            r.setDamageCategory(p.length > 9 ? p[9] : "none");
-                            r.setDamagePenalty(p.length > 10 ? parseIntSafe(p[10]) : 0);
-                            r.setOverduePenalty(p.length > 11 ? parseIntSafe(p[11]) : 0);
-                            r.setReceiptNo(p.length > 12 ? p[12] : "");
-                            r.setLostPenalty(p.length > 14 ? parseIntSafe(p[14]) : 0);
-                            r.setPaidLost(p.length > 16 && "true".equalsIgnoreCase(p[16]));
-                            borrowings.put(r.getRecordId(), r);
-                            break;
-                        }
-                        case "RESERVE": {
-                            Reservation r = new Reservation();
-                            r.setReservationId(p.length > 1 ? p[1] : "");
-                            r.setStudentId(p.length > 2 ? p[2] : "");
-                            r.setBookId(p.length > 3 ? p[3] : "");
-                            r.setReserveDate(p.length > 4 ? p[4] : "");
-                            r.setExpiryDate(p.length > 5 ? p[5] : "");
-                            r.setStatus(Reservation.statusFromString(p.length > 6 ? p[6] : "ACTIVE"));
-                            r.setExpiredPenalty(p.length > 7 ? parseIntSafe(p[7]) : 0);
-                            r.setPaidExpired(p.length > 8 && "true".equalsIgnoreCase(p[8]));
-                            reservations.put(r.getReservationId(), r);
-                            break;
-                        }
-                        case "RECEIPT": {
-                            DigitalReceipt d = new DigitalReceipt();
-                            d.setReceiptNo(p.length > 1 ? p[1] : "");
-                            d.setStudentId(p.length > 2 ? p[2] : "");
-                            d.setStudentName(p.length > 3 ? p[3] : "");
-                            d.setBookId(p.length > 4 ? p[4] : "");
-                            d.setBookTitle(p.length > 5 ? p[5] : "");
-                            d.setAuthor(p.length > 6 ? p[6] : "");
-                            d.setBorrowDateTime(p.length > 7 ? p[7] : "");
-                            d.setDueDate(p.length > 8 ? p[8] : "");
-                            d.setDuration(p.length > 9 ? p[9] : "");
-                            d.setStatus(p.length > 10 ? p[10] : "ACTIVE");
-                            d.setReturnDate(p.length > 11 ? p[11] : "");
-                            receipts.put(d.getReceiptNo(), d);
-                            break;
-                        }
-                        case "COUNTER": {
-                            borrowSeq      = p.length > 1 ? parseIntSafe(p[1]) : 0;
-                            receiptSeq     = p.length > 2 ? parseIntSafe(p[2]) : 0;
-                            reservationSeq = p.length > 3 ? parseIntSafe(p[3]) : 0;
-                            break;
-                        }
-                        default:
-                            // ignore unknown record types - forward compatibility
-                            break;
-                    }
+                    var reader = RECORD_READERS.get(p[0]);
+                    if (reader != null) reader.accept(this, p);
                 } catch (Exception ex) {
                     System.err.println("[FileStorage] Skipping malformed line: " + ex.getMessage());
                 }
@@ -204,6 +144,87 @@ public class LibraryService {
         }
     }
 
+    private void loadStudent(String[] p) {
+        Student s = new Student(
+                p.length > 1 ? p[1] : "",
+                p.length > 2 ? p[2] : "",
+                p.length > 3 ? p[3] : "",
+                p.length > 4 && "true".equalsIgnoreCase(p[4]),
+                p.length > 5 ? p[5] : "");
+        students.put(s.getStudentId(), s);
+    }
+
+    private void loadBook(String[] p) {
+        Book b = new Book();
+        b.setBookId(p.length > 1 ? p[1] : "");
+        b.setTitle(p.length > 2 ? p[2] : "");
+        b.setAuthor(p.length > 3 ? p[3] : "");
+        b.setCategory(p.length > 4 ? p[4] : "");
+        b.setDescription(p.length > 5 ? p[5] : "");
+        b.setCoverColor(p.length > 6 ? p[6] : "#1f2937");
+        b.setStatus(Book.statusFromString(p.length > 7 ? p[7] : "AVAILABLE"));
+        b.setTotalCopies(p.length > 8 ? parseIntSafe(p[8]) : 1);
+        // availableCopies defaults to totalCopies for old records that don't have it
+        b.setAvailableCopies(p.length > 9 ? parseIntSafe(p[9]) : b.getTotalCopies());
+        books.put(b.getBookId(), b);
+    }
+
+    private void loadBorrowing(String[] p) {
+        BorrowingRecord r = new BorrowingRecord();
+        r.setRecordId(p.length > 1 ? p[1] : "");
+        r.setStudentId(p.length > 2 ? p[2] : "");
+        r.setBookId(p.length > 3 ? p[3] : "");
+        r.setBorrowDate(p.length > 4 ? p[4] : "");
+        r.setDueDate(p.length > 5 ? p[5] : "");
+        r.setExtended(p.length > 6 && "true".equalsIgnoreCase(p[6]));
+        r.setLost(p.length > 13 && "true".equalsIgnoreCase(p[13]));
+        r.setLostDate(p.length > 15 ? p[15] : "");
+        r.setReturnDate(p.length > 7 ? p[7] : "");
+        r.setStatus(BorrowingRecord.statusFromString(p.length > 8 ? p[8] : "ACTIVE"));
+        r.setDamageCategory(p.length > 9 ? p[9] : "none");
+        r.setDamagePenalty(p.length > 10 ? parseIntSafe(p[10]) : 0);
+        r.setOverduePenalty(p.length > 11 ? parseIntSafe(p[11]) : 0);
+        r.setReceiptNo(p.length > 12 ? p[12] : "");
+        r.setLostPenalty(p.length > 14 ? parseIntSafe(p[14]) : 0);
+        r.setPaidLost(p.length > 16 && "true".equalsIgnoreCase(p[16]));
+        borrowings.put(r.getRecordId(), r);
+    }
+
+    private void loadReservation(String[] p) {
+        Reservation r = new Reservation();
+        r.setReservationId(p.length > 1 ? p[1] : "");
+        r.setStudentId(p.length > 2 ? p[2] : "");
+        r.setBookId(p.length > 3 ? p[3] : "");
+        r.setReserveDate(p.length > 4 ? p[4] : "");
+        r.setExpiryDate(p.length > 5 ? p[5] : "");
+        r.setStatus(Reservation.statusFromString(p.length > 6 ? p[6] : "ACTIVE"));
+        r.setExpiredPenalty(p.length > 7 ? parseIntSafe(p[7]) : 0);
+        r.setPaidExpired(p.length > 8 && "true".equalsIgnoreCase(p[8]));
+        reservations.put(r.getReservationId(), r);
+    }
+
+    private void loadReceipt(String[] p) {
+        DigitalReceipt d = new DigitalReceipt();
+        d.setReceiptNo(p.length > 1 ? p[1] : "");
+        d.setStudentId(p.length > 2 ? p[2] : "");
+        d.setStudentName(p.length > 3 ? p[3] : "");
+        d.setBookId(p.length > 4 ? p[4] : "");
+        d.setBookTitle(p.length > 5 ? p[5] : "");
+        d.setAuthor(p.length > 6 ? p[6] : "");
+        d.setBorrowDateTime(p.length > 7 ? p[7] : "");
+        d.setDueDate(p.length > 8 ? p[8] : "");
+        d.setDuration(p.length > 9 ? p[9] : "");
+        d.setStatus(p.length > 10 ? p[10] : "ACTIVE");
+        d.setReturnDate(p.length > 11 ? p[11] : "");
+        receipts.put(d.getReceiptNo(), d);
+    }
+
+    private void loadCounters(String[] p) {
+        borrowSeq      = p.length > 1 ? parseIntSafe(p[1]) : 0;
+        receiptSeq     = p.length > 2 ? parseIntSafe(p[2]) : 0;
+        reservationSeq = p.length > 3 ? parseIntSafe(p[3]) : 0;
+    }
+
     /** Re-serialise every record to data/library-data.txt. */
     public synchronized void persist() {
         StringBuilder sb = new StringBuilder();
@@ -211,89 +232,15 @@ public class LibraryService {
         sb.append("# Format: TYPE|field1|field2|...\n");
         sb.append("# Special chars are escaped (see FileStorage).\n\n");
 
-        sb.append("#STUDENT\n");
-        for (Student s : students.values()) {
-            sb.append("STUDENT")
-              .append('|').append(FileStorage.escape(s.getStudentId()))
-              .append('|').append(FileStorage.escape(s.getFullName()))
-              .append('|').append(FileStorage.escape(s.getPhone()))
-              .append('|').append(s.isAgreedTerms())
-              .append('|').append(FileStorage.escape(s.getRegisteredAt()))
-              .append('\n');
-        }
-        sb.append('\n');
+        appendStorageSection(sb, "STUDENT", students.values());
 
-        sb.append("#BOOK\n");
-        for (Book b : books.values()) {
-            sb.append("BOOK")
-              .append('|').append(FileStorage.escape(b.getBookId()))
-              .append('|').append(FileStorage.escape(b.getTitle()))
-              .append('|').append(FileStorage.escape(b.getAuthor()))
-              .append('|').append(FileStorage.escape(b.getCategory()))
-              .append('|').append(FileStorage.escape(b.getDescription()))
-              .append('|').append(FileStorage.escape(b.getCoverColor()))
-              .append('|').append(b.getStatus().name())
-              .append('|').append(b.getTotalCopies())
-              .append('|').append(b.getAvailableCopies())
-              .append('\n');
-        }
-        sb.append('\n');
+        appendStorageSection(sb, "BOOK", books.values());
 
-        sb.append("#BORROW\n");
-        for (BorrowingRecord r : borrowings.values()) {
-            sb.append("BORROW")
-              .append('|').append(FileStorage.escape(r.getRecordId()))
-              .append('|').append(FileStorage.escape(r.getStudentId()))
-              .append('|').append(FileStorage.escape(r.getBookId()))
-              .append('|').append(FileStorage.escape(r.getBorrowDate()))
-              .append('|').append(FileStorage.escape(r.getDueDate()))
-              .append('|').append(r.isExtended())
-              .append('|').append(FileStorage.escape(safe(r.getReturnDate())))
-              .append('|').append(r.getStatus().name())
-              .append('|').append(FileStorage.escape(safe(r.getDamageCategory())))
-              .append('|').append(r.getDamagePenalty())
-              .append('|').append(r.getOverduePenalty())
-              .append('|').append(FileStorage.escape(safe(r.getReceiptNo())))
-              .append('|').append(r.isLost())
-              .append('|').append(r.getLostPenalty())
-              .append('|').append(FileStorage.escape(safe(r.getLostDate())))
-              .append('|').append(r.isPaidLost())
-              .append('\n');
-        }
-        sb.append('\n');
+        appendStorageSection(sb, "BORROW", borrowings.values());
 
-        sb.append("#RESERVE\n");
-        for (Reservation r : reservations.values()) {
-            sb.append("RESERVE")
-              .append('|').append(FileStorage.escape(r.getReservationId()))
-              .append('|').append(FileStorage.escape(r.getStudentId()))
-              .append('|').append(FileStorage.escape(r.getBookId()))
-              .append('|').append(FileStorage.escape(r.getReserveDate()))
-              .append('|').append(FileStorage.escape(safe(r.getExpiryDate())))
-              .append('|').append(r.getStatus().name())
-              .append('|').append(r.getExpiredPenalty())
-              .append('|').append(r.isPaidExpired())
-              .append('\n');
-        }
-        sb.append('\n');
+        appendStorageSection(sb, "RESERVE", reservations.values());
 
-        sb.append("#RECEIPT\n");
-        for (DigitalReceipt d : receipts.values()) {
-            sb.append("RECEIPT")
-              .append('|').append(FileStorage.escape(d.getReceiptNo()))
-              .append('|').append(FileStorage.escape(d.getStudentId()))
-              .append('|').append(FileStorage.escape(d.getStudentName()))
-              .append('|').append(FileStorage.escape(d.getBookId()))
-              .append('|').append(FileStorage.escape(d.getBookTitle()))
-              .append('|').append(FileStorage.escape(d.getAuthor()))
-              .append('|').append(FileStorage.escape(d.getBorrowDateTime()))
-              .append('|').append(FileStorage.escape(d.getDueDate()))
-              .append('|').append(FileStorage.escape(d.getDuration()))
-              .append('|').append(FileStorage.escape(d.getStatus()))
-              .append('|').append(FileStorage.escape(d.getReturnDate()))
-              .append('\n');
-        }
-        sb.append('\n');
+        appendStorageSection(sb, "RECEIPT", receipts.values());
 
         sb.append("#COUNTERS\n");
         sb.append("COUNTER|").append(borrowSeq)
@@ -306,6 +253,15 @@ public class LibraryService {
         } catch (IOException e) {
             System.err.println("[FileStorage] Failed to save data: " + e.getMessage());
         }
+    }
+
+    private static void appendStorageSection(StringBuilder sb, String label,
+                                             Iterable<? extends LibraryEntity> entities) {
+        sb.append('#').append(label).append('\n');
+        for (LibraryEntity entity : entities) {
+            entity.appendStorageRecord(sb);
+        }
+        sb.append('\n');
     }
 
     private static String safe(String s) { return s == null ? "" : s; }
@@ -1514,43 +1470,17 @@ public class LibraryService {
     public synchronized Map<String, Object> payPenalty(String studentId, String type,
                                                        String relatedId) {
         Map<String, Object> res = new LinkedHashMap<>();
-        String t = type == null ? "" : type.trim().toLowerCase();
-        if ("lost".equals(t)) {
-            BorrowingRecord rec = borrowings.get(relatedId);
-            if (rec == null) return error(res, "Borrowing record not found.");
-            if (!rec.getStudentId().equals(studentId)) {
-                return error(res, "This penalty does not belong to your account.");
-            }
-            if (!rec.isLost()) return error(res, "This borrowing record has no lost-book penalty.");
-            if (rec.isPaidLost()) return error(res, "This lost-book penalty has already been paid.");
-            rec.setPaidLost(true);
-            persist();
-            res.put("success", true);
-            res.put("type", "lost");
-            res.put("amount", rec.getLostPenalty());
-            res.put("message", "Lost-book penalty of \u20B1" + rec.getLostPenalty() + " settled.");
-            return res;
+        String key = type == null ? "" : type.trim().toLowerCase(Locale.ROOT);
+        PenaltyLookup lookup = penaltyLookups.get(key);
+        if (lookup == null) {
+            return error(res, "Unknown penalty type. Use 'lost' or 'expired'.");
         }
-        if ("expired".equals(t)) {
-            Reservation r = reservations.get(relatedId);
-            if (r == null) return error(res, "Reservation not found.");
-            if (!r.getStudentId().equals(studentId)) {
-                return error(res, "This penalty does not belong to your account.");
-            }
-            if (r.getStatus() != Reservation.Status.EXPIRED) {
-                return error(res, "This reservation has no expiry penalty.");
-            }
-            if (r.isPaidExpired()) return error(res, "This expiry penalty has already been paid.");
-            r.setPaidExpired(true);
-            persist();
-            res.put("success", true);
-            res.put("type", "expired");
-            res.put("amount", r.getExpiredPenalty());
-            res.put("message", "Expired-reservation penalty of \u20B1"
-                    + r.getExpiredPenalty() + " settled.");
-            return res;
-        }
-        return error(res, "Unknown penalty type. Use 'lost' or 'expired'.");
+        PayablePenalty penalty = lookup.find.apply(relatedId);
+        if (penalty == null) return error(res, lookup.missingMessage);
+
+        Map<String, Object> result = penalty.settle(studentId);
+        if (Boolean.TRUE.equals(result.get("success"))) persist();
+        return result;
     }
 
     private long countActiveBorrowings(String studentId) {

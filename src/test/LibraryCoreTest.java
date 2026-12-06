@@ -1,5 +1,3 @@
-import java.io.IOException;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -17,19 +15,18 @@ public class LibraryCoreTest {
         testDigitalReceipt();
         testFileStorage();
         testLibraryServiceFlow();
+        testPolymorphicCheckpoint();
         System.out.println("Core class tests passed: " + passed);
     }
 
     private static void testLibraryEntityBase() {
         Student student = new Student("20261234", "Ruth Gonzales", "09123456789",
                 true, "2026-11-27T10:00:00");
-        assertTrue(student instanceof LibraryEntity);
         assertEquals("20261234", student.getId());
         assertEquals(student.getStudentId(), student.getId());
 
         Book book = new Book("B001", "Sample Book", "A. Writer", "Fiction", "", "#123ABC",
                 Book.Status.AVAILABLE, 2, 2);
-        assertTrue(book instanceof LibraryEntity);
         assertEquals("B001", book.getId());
 
         LibraryEntity studentEntity = student;
@@ -117,6 +114,37 @@ public class LibraryCoreTest {
         assertEquals("1984", receipt.get("bookTitle"));
     }
 
+    private static void testPolymorphicCheckpoint() {
+        MemoryStorage storage = new MemoryStorage();
+        storage.lines = List.of(
+                "STUDENT|20261234|Ruth Gonzales|09123456789|true|2026-11-27T10:00:00",
+                "BOOK|B001|Sample Book|A. Writer|Fiction|A\\pB|#123ABC|AVAILABLE|2",
+                "BORROW|BR001|20261234|B001|2026-11-20|2026-11-23|false||LOST|none|0|0|RC001|true|1000|2026-11-23|false",
+                "RESERVE|RS001|20261234|B001|2026-11-20|2026-11-27|EXPIRED|50|false",
+                "RECEIPT|RC001|20261234|Ruth Gonzales|B001|Sample Book|A. Writer|2026-11-20T10:00:00|2026-11-23|3 days|LOST|",
+                "COUNTER|1|1|1",
+                "FUTURE|ignored");
+        LibraryService service = new LibraryService(storage);
+        assertEquals(false, service.payPenalty("20260000", "lost", "BR001").get("success"));
+        assertEquals(1000, service.payPenalty("20261234", " LOST ", "BR001").get("amount"));
+        assertEquals(50, service.payPenalty("20261234", "expired", "RS001").get("amount"));
+
+        for (String tag : List.of("STUDENT", "BOOK", "BORROW", "RESERVE", "RECEIPT")) {
+            assertTrue(storage.lines.stream().anyMatch(line -> line.startsWith(tag + "|")));
+        }
+        assertTrue(storage.lines.contains(
+                "BOOK|B001|Sample Book|A. Writer|Fiction|A\\pB|#123ABC|AVAILABLE|2|2"));
+        List<String> saved = storage.lines;
+        LibraryService reloaded = new LibraryService(storage);
+        assertEquals(false, reloaded.payPenalty("20261234", "lost", "BR001").get("success"));
+        assertEquals(false, reloaded.payPenalty("20261234", "expired", "RS001").get("success"));
+        reloaded.persist();
+        assertEquals(saved, storage.lines);
+        assertEquals("{\"values\":[\"a\\nb\",true,3]}", LibraryServer.JsonUtil.toJson(
+                Map.of("values", List.of("a\nb", true, 3))));
+        System.out.println("Polymorphism checkpoint passed for five entity types and both penalty types.");
+    }
+
     private static void assertInvalid(Runnable action) {
         try {
             action.run();
@@ -139,16 +167,18 @@ public class LibraryCoreTest {
         passed++;
     }
 
-    /** Keeps the service flow test in memory instead of changing library data files. */
+    /** Simulates save and reload without changing library data files. */
     private static final class MemoryStorage extends FileStorage {
+        private List<String> lines = List.of();
+
         @Override
         public synchronized List<String> readAllLines() {
-            return Collections.emptyList();
+            return lines;
         }
 
         @Override
-        public synchronized void saveAll(StringBuilder content) throws IOException {
-            // Intentionally do not write to disk during this test.
+        public synchronized void saveAll(StringBuilder content) {
+            lines = List.of(content.toString().split("\\R", -1));
         }
     }
 }

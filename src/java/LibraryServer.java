@@ -60,8 +60,10 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executors;
+import java.util.function.BiConsumer;
 
 public class LibraryServer {
 
@@ -586,36 +588,61 @@ public class LibraryServer {
             return sb.toString();
         }
 
-        @SuppressWarnings("unchecked")
-        private static void write(StringBuilder sb, Object o) {
-            if (o == null) {
+        // HTTP payloads carry ordinary Java collections and scalar values.
+        private static final List<ValueWriter<?>> WRITERS = List.of(
+                new ValueWriter<>(String.class, (sb, value) -> sb.append(quote(value))),
+                new ValueWriter<>(Boolean.class, StringBuilder::append),
+                new ValueWriter<>(Number.class, StringBuilder::append),
+                new ValueWriter<>(Map.class, JsonUtil::writeObject),
+                new ValueWriter<>(Iterable.class, JsonUtil::writeArray),
+                new ValueWriter<>(Object.class, (sb, value) -> sb.append(quote(value.toString()))));
+
+        private static void write(StringBuilder sb, Object value) {
+            if (value == null) {
                 sb.append("null");
-            } else if (o instanceof String) {
-                sb.append(quote((String) o));
-            } else if (o instanceof Boolean || o instanceof Number) {
-                sb.append(o.toString());
-            } else if (o instanceof Map) {
-                sb.append('{');
-                boolean first = true;
-                for (Map.Entry<String, Object> e : ((Map<String, Object>) o).entrySet()) {
-                    if (!first) sb.append(',');
-                    first = false;
-                    sb.append(quote(e.getKey())).append(':');
-                    write(sb, e.getValue());
-                }
-                sb.append('}');
-            } else if (o instanceof Iterable) {
-                sb.append('[');
-                boolean first = true;
-                for (Object item : (Iterable<?>) o) {
-                    if (!first) sb.append(',');
-                    first = false;
-                    write(sb, item);
-                }
-                sb.append(']');
-            } else {
-                sb.append(quote(o.toString()));
+                return;
             }
+            for (ValueWriter<?> writer : WRITERS) {
+                if (writer.writeIfSupported(sb, value)) return;
+            }
+        }
+
+        private static final class ValueWriter<T> {
+            private final Class<T> valueType;
+            private final BiConsumer<StringBuilder, T> encode;
+
+            ValueWriter(Class<T> valueType, BiConsumer<StringBuilder, T> encode) {
+                this.valueType = valueType;
+                this.encode = encode;
+            }
+
+            boolean writeIfSupported(StringBuilder sb, Object value) {
+                if (!valueType.isInstance(value)) return false;
+                encode.accept(sb, valueType.cast(value));
+                return true;
+            }
+        }
+
+        private static void writeObject(StringBuilder sb, Map<?, ?> values) {
+            sb.append('{');
+            String separator = "";
+            for (Map.Entry<?, ?> entry : values.entrySet()) {
+                sb.append(separator).append(quote((String) entry.getKey())).append(':');
+                write(sb, entry.getValue());
+                separator = ",";
+            }
+            sb.append('}');
+        }
+
+        private static void writeArray(StringBuilder sb, Iterable<?> values) {
+            sb.append('[');
+            String separator = "";
+            for (Object value : values) {
+                sb.append(separator);
+                write(sb, value);
+                separator = ",";
+            }
+            sb.append(']');
         }
 
         private static String quote(String s) {

@@ -1,3 +1,6 @@
+import java.util.LinkedHashMap;
+import java.util.Map;
+
 /**
  * Reservation.java
  *
@@ -8,7 +11,7 @@
  *   - Enumerated status (ACTIVE / CANCELED / COMPLETED).
  *   - Behavioural helper (isActive) used by the service layer.
  */
-public class Reservation extends LibraryEntity {
+public class Reservation extends LibraryEntity implements PayablePenalty {
 
     public enum Status {
         ACTIVE,     // Currently holds the book
@@ -139,5 +142,38 @@ public class Reservation extends LibraryEntity {
         } catch (IllegalArgumentException ex) {
             throw new IllegalArgumentException("Invalid reservation status: " + s, ex);
         }
+    }
+
+    @Override
+    void appendStorageRecord(StringBuilder sb) {
+        sb.append("RESERVE")
+          .append('|').append(FileStorage.escape(getReservationId()))
+          .append('|').append(FileStorage.escape(getStudentId()))
+          .append('|').append(FileStorage.escape(getBookId()))
+          .append('|').append(FileStorage.escape(getReserveDate()))
+          .append('|').append(FileStorage.escape(getExpiryDate()))
+          .append('|').append(getStatus().name())
+          .append('|').append(getExpiredPenalty())
+          .append('|').append(isPaidExpired())
+          .append('\n');
+    }
+
+    @Override
+    public Map<String, Object> settle(String studentId) {
+        Map<String, Object> res = new LinkedHashMap<>();
+        if (!getStudentId().equals(studentId)) {
+            return PayablePenalty.error("This penalty does not belong to your account.");
+        }
+        if (getStatus() != Reservation.Status.EXPIRED) {
+            return PayablePenalty.error("This reservation has no expiry penalty.");
+        }
+        if (isPaidExpired()) return PayablePenalty.error("This expiry penalty has already been paid.");
+        setPaidExpired(true);
+        res.put("success", true);
+        res.put("type", "expired");
+        res.put("amount", getExpiredPenalty());
+        res.put("message", "Expired-reservation penalty of \u20B1"
+                + getExpiredPenalty() + " settled.");
+        return res;
     }
 }

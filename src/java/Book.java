@@ -137,4 +137,19 @@ public class Book extends LibraryEntity {
             throw new IllegalArgumentException("Invalid book status: " + s, ex);
         }
     }
+
+    @Override
+    void appendStorageRecord(StringBuilder sb) {
+        sb.append("BOOK")
+          .append('|').append(FileStorage.escape(getBookId()))
+          .append('|').append(FileStorage.escape(getTitle()))
+          .append('|').append(FileStorage.escape(getAuthor()))
+          .append('|').append(FileStorage.escape(getCategory()))
+          .append('|').append(FileStorage.escape(getDescription()))
+          .append('|').append(FileStorage.escape(getCoverColor()))
+          .append('|').append(getStatus().name())
+          .append('|').append(getTotalCopies())
+          .append('|').append(getAvailableCopies())
+          .append('\n');
+    }
 }

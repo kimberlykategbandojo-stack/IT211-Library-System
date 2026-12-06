@@ -163,4 +163,21 @@ public class DigitalReceipt extends LibraryEntity {
             throw new IllegalArgumentException("Due date cannot be before borrow date.");
         }
     }
+
+    @Override
+    void appendStorageRecord(StringBuilder sb) {
+        sb.append("RECEIPT")
+          .append('|').append(FileStorage.escape(getReceiptNo()))
+          .append('|').append(FileStorage.escape(getStudentId()))
+          .append('|').append(FileStorage.escape(getStudentName()))
+          .append('|').append(FileStorage.escape(getBookId()))
+          .append('|').append(FileStorage.escape(getBookTitle()))
+          .append('|').append(FileStorage.escape(getAuthor()))
+          .append('|').append(FileStorage.escape(getBorrowDateTime()))
+          .append('|').append(FileStorage.escape(getDueDate()))
+          .append('|').append(FileStorage.escape(getDuration()))
+          .append('|').append(FileStorage.escape(getStatus()))
+          .append('|').append(FileStorage.escape(getReturnDate()))
+          .append('\n');
+    }
 }

@@ -11,6 +11,8 @@ public abstract class LibraryEntity {
 
     private String id;
 
+    abstract void appendStorageRecord(StringBuilder sb);
+
     protected LibraryEntity() {
     }
 

@@ -8,7 +8,7 @@
  *   - Enumerated status (ACTIVE / CANCELED / COMPLETED).
  *   - Behavioural helper (isActive) used by the service layer.
  */
-public class Reservation {
+public class Reservation extends LibraryEntity {
 
     public enum Status {
         ACTIVE,     // Currently holds the book
@@ -17,7 +17,6 @@ public class Reservation {
         EXPIRED     // Auto-expired after 1 week with no action; carries a penalty
     }
 
-    private String reservationId;
     private String studentId;
     private String bookId;
     private String reserveDate;   // ISO date the reservation was created
@@ -43,11 +42,11 @@ public class Reservation {
     }
 
     public String getReservationId() {
-        return reservationId;
+        return getId();
     }
 
     public void setReservationId(String reservationId) {
-        this.reservationId = Validation.requireText(reservationId, "Reservation ID");
+        setEntityId(reservationId, "Reservation ID");
     }
 
     public String getStudentId() {

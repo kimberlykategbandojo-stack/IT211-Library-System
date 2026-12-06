@@ -10,9 +10,8 @@
  * IMPORTANT: Closing the receipt in the UI never deletes the underlying
  * record stored by FileStorage.  Receipts persist across restarts.
  */
-public class DigitalReceipt {
+public class DigitalReceipt extends LibraryEntity {
 
-    private String receiptNo;        // Unique receipt / transaction ID
     private String studentId;
     private String studentName;
     private String bookId;
@@ -45,11 +44,11 @@ public class DigitalReceipt {
     }
 
     public String getReceiptNo() {
-        return receiptNo;
+        return getId();
     }
 
     public void setReceiptNo(String receiptNo) {
-        this.receiptNo = Validation.requireText(receiptNo, "Receipt number");
+        setEntityId(receiptNo, "Receipt number");
     }
 
     public String getStudentId() {

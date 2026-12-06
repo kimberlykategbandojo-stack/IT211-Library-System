@@ -7,9 +7,8 @@
  *   - Encapsulation: all fields are private and exposed only through getters/setters.
  *   - Single responsibility: this class only models student identity data.
  */
-public class Student {
+public class Student extends LibraryEntity {
 
-    private String studentId;     // Unique student ID number (e.g. 2023-00123)
     private String fullName;      // Full legal name
     private String phone;         // Contact number
     private boolean agreedTerms;  // Whether the student accepted the Terms and Conditions
@@ -28,11 +27,17 @@ public class Student {
     }
 
     public String getStudentId() {
-        return studentId;
+        return getId();
     }
 
     public void setStudentId(String studentId) {
-        this.studentId = Validation.requireStudentId(studentId);
+        String id = Validation.requireStudentId(studentId);
+        setEntityId(id, "Student ID");
+    }
+
+    @Override
+    public void setId(String id) {
+        setStudentId(id);
     }
 
     public String getFullName() {

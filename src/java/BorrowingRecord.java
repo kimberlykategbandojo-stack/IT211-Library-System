@@ -8,7 +8,7 @@
  *   - Enumerated status to avoid invalid state strings.
  *   - Behavioural helper (isOverdue) that belongs to the entity itself.
  */
-public class BorrowingRecord {
+public class BorrowingRecord extends LibraryEntity {
 
     public enum Status {
         ACTIVE,    // Currently borrowed, not yet returned
@@ -17,7 +17,6 @@ public class BorrowingRecord {
         LOST       // Borrower reported the book as lost; carries a P1000 penalty
     }
 
-    private String recordId;       // Unique transaction ID (also referenced by receipts)
     private String studentId;      // Owning student
     private String bookId;        // Borrowed book
     private String borrowDate;    // ISO date borrowed
@@ -38,11 +37,11 @@ public class BorrowingRecord {
     }
 
     public String getRecordId() {
-        return recordId;
+        return getId();
     }
 
     public void setRecordId(String recordId) {
-        this.recordId = Validation.requireText(recordId, "Borrowing record ID");
+        setEntityId(recordId, "Borrowing record ID");
     }
 
     public String getStudentId() {

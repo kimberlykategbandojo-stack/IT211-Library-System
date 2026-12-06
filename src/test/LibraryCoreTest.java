@@ -9,6 +9,7 @@ public class LibraryCoreTest {
     private static int passed;
 
     public static void main(String[] args) {
+        testLibraryEntityBase();
         testStudent();
         testBook();
         testBorrowingRecord();
@@ -17,6 +18,29 @@ public class LibraryCoreTest {
         testFileStorage();
         testLibraryServiceFlow();
         System.out.println("Core class tests passed: " + passed);
+    }
+
+    private static void testLibraryEntityBase() {
+        Student student = new Student("20261234", "Ruth Gonzales", "09123456789",
+                true, "2026-11-27T10:00:00");
+        assertTrue(student instanceof LibraryEntity);
+        assertEquals("20261234", student.getId());
+        assertEquals(student.getStudentId(), student.getId());
+
+        Book book = new Book("B001", "Sample Book", "A. Writer", "Fiction", "", "#123ABC",
+                Book.Status.AVAILABLE, 2, 2);
+        assertTrue(book instanceof LibraryEntity);
+        assertEquals("B001", book.getId());
+
+        LibraryEntity studentEntity = student;
+        studentEntity.setId("20260000");
+        assertInvalid(() -> studentEntity.setId("bad-id"));
+        assertEquals("20260000", student.getStudentId());
+
+        LibraryEntity bookEntity = book;
+        bookEntity.setId(" B002 ");
+        assertInvalid(() -> bookEntity.setId(" "));
+        assertEquals("B002", book.getBookId());
     }
 
     private static void testStudent() {

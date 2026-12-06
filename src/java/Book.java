@@ -7,7 +7,7 @@
  *   - Encapsulation: private fields with controlled accessors.
  *   - Enumerated status: a strong-typed status instead of magic strings.
  */
-public class Book {
+public class Book extends LibraryEntity {
 
     /** Availability states used across the system. */
     public enum Status {
@@ -16,7 +16,6 @@ public class Book {
         RESERVED     // Reserved and no copies left for new borrowers
     }
 
-    private String bookId;        // Unique book identifier (e.g. B001)
     private String title;
     private String author;
     private String category;      // Genre / subject area
@@ -44,11 +43,11 @@ public class Book {
     }
 
     public String getBookId() {
-        return bookId;
+        return getId();
     }
 
     public void setBookId(String bookId) {
-        this.bookId = Validation.requireText(bookId, "Book ID");
+        setEntityId(bookId, "Book ID");
     }
 
     public String getTitle() {

@@ -16,6 +16,8 @@ public class CoreClassesTest {
         testDigitalReceipt();
         testFileStorage();
         testLibraryServiceFlow();
+        testReservationQueue();
+        testQueueCapacityEdgeCases();
         testDamageAssessmentVariants();
         testInjectedPolicies();
         testPolymorphicCheckpoint();
@@ -142,6 +144,95 @@ public class CoreClassesTest {
             assertEquals(variant.getKey(), returned.get("damageCategory"));
             assertEquals(variant.getValue(), returned.get("damagePenalty"));
         }
+    }
+
+    private static void testReservationQueue() {
+        MemoryStorage storage = new MemoryStorage();
+        LibraryService service = new LibraryService(storage);
+        String borrower = "20261001";
+        String first = "20261002";
+        String second = "20261003";
+        for (String student : List.of(borrower, first, second)) {
+            assertEquals(true, service.registerStudent(student, "Ruth Gonzales", "09123456789", true)
+                    .get("success"));
+        }
+
+        String book = "B002";
+        String loan = (String) service.borrowBook(borrower, book).get("recordId");
+        assertTrue(loan != null);
+        assertEquals(false, service.borrowBook(first, book).get("success"));
+        Map<String, Object> firstRequest = service.createReservation(first, book);
+        Map<String, Object> secondRequest = service.createReservation(second, book);
+        String firstId = (String) firstRequest.get("reservationId");
+        String secondId = (String) secondRequest.get("reservationId");
+        assertEquals("WAITING", firstRequest.get("status"));
+        assertEquals("", firstRequest.get("expiryDate"));
+        assertEquals(1, firstRequest.get("queuePosition"));
+        assertEquals(2, secondRequest.get("queuePosition"));
+        assertEquals(false, service.createReservation(first, book).get("success"));
+        assertEquals("ACTIVE", service.createReservation(first, "B001").get("status"));
+        assertEquals(false, service.createReservation(first, "B003").get("success"));
+        assertEquals(false, service.borrowReservedBook(first, firstId).get("success"));
+        assertEquals(false, service.cancelReservation(borrower, firstId).get("success"));
+
+        service = new LibraryService(storage);
+        assertEquals(2, service.getReservations(second).get(0).get("queuePosition"));
+        assertEquals(true, service.returnBook(borrower, loan, "none").get("success"));
+        assertEquals("ACTIVE", service.getReservations(first).get(0).get("status"));
+        assertEquals(LocalDate.now().plusDays(7).toString(),
+                service.getReservations(first).get(0).get("expiryDate"));
+        assertEquals(1, service.getReservations(second).get(0).get("queuePosition"));
+        assertEquals(false, service.borrowBook(borrower, book).get("success"));
+        assertEquals(true, service.cancelReservation(first, firstId).get("success"));
+        assertEquals("ACTIVE", service.getReservations(second).get(0).get("status"));
+        assertEquals(true, service.borrowReservedBook(second, secondId).get("success"));
+        assertEquals(0, service.getBook(book).getAvailableCopies());
+    }
+
+    private static void testQueueCapacityEdgeCases() {
+        MemoryStorage storage = new MemoryStorage();
+        LibraryService service = new LibraryService(storage);
+        String first = "20261001";
+        String second = "20261002";
+        for (String student : List.of(first, second)) {
+            assertEquals(true, service.registerStudent(student, "Ruth Gonzales", "09123456789", true)
+                    .get("success"));
+        }
+
+        String hold = (String) service.createReservation(first, "B001").get("reservationId");
+        assertEquals(1, service.getBook("B001").getAvailableCopies());
+        assertEquals(true, service.borrowReservedBook(first, hold).get("success"));
+        assertEquals(1, service.getBook("B001").getAvailableCopies());
+        assertEquals(true, service.borrowBook(first, "B003").get("success"));
+        assertEquals(false, service.borrowBook(first, "B001").get("success"));
+        hold = (String) service.createReservation(first, "B002").get("reservationId");
+        assertEquals(false, service.borrowReservedBook(first, hold).get("success"));
+
+        String waiting = (String) service.createReservation(second, "B002").get("reservationId");
+        assertEquals(true, service.cancelReservation(second, waiting).get("success"));
+        assertEquals(0, service.getBook("B002").getAvailableCopies());
+        assertEquals(1, service.createReservation(second, "B002").get("queuePosition"));
+
+        String expiredHold = hold;
+        LocalDate today = LocalDate.now();
+        storage.lines = storage.lines.stream()
+                .map(line -> line.startsWith("RESERVE|" + expiredHold + "|")
+                        ? line.replace(today.toString(), today.minusDays(8).toString())
+                              .replace(today.plusDays(7).toString(), today.minusDays(1).toString())
+                        : line)
+                .toList();
+        service = new LibraryService(storage);
+        assertEquals("EXPIRED", service.getReservations(first).get(1).get("status"));
+        assertEquals("ACTIVE", service.getReservations(second).get(1).get("status"));
+        String promoted = (String) service.getReservations(second).get(1).get("reservationId");
+        String loan = (String) service.borrowReservedBook(second, promoted).get("recordId");
+        assertTrue(loan != null);
+        String third = "20261003";
+        service.registerStudent(third, "Ruth Gonzales", "09123456789", true);
+        assertEquals("WAITING", service.createReservation(third, "B002").get("status"));
+        assertEquals(true, service.markBookAsLost(second, loan).get("success"));
+        assertEquals("CANCELED", service.getReservations(third).get(0).get("status"));
+        assertEquals(false, service.createReservation(third, "B002").get("success"));
     }
 
     private static void testInjectedPolicies() {

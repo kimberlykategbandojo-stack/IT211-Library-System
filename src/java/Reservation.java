@@ -14,6 +14,7 @@ import java.util.Map;
 public class Reservation extends LibraryEntity implements PayablePenalty {
 
     public enum Status {
+        WAITING,    // Queued until a copy can be held
         ACTIVE,     // Currently holds the book
         CANCELED,   // Cancelled by the student
         COMPLETED,  // Converted into a borrowing transaction
@@ -98,6 +99,10 @@ public class Reservation extends LibraryEntity implements PayablePenalty {
 
     public boolean isActive() {
         return status == Status.ACTIVE;
+    }
+
+    public boolean isPending() {
+        return isActive() || status == Status.WAITING;
     }
 
     public String getExpiryDate() {

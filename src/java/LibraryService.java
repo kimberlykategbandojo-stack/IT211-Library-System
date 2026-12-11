@@ -528,6 +528,7 @@ public class LibraryService {
     }
 
     public synchronized Book getBook(String bookId) {
+        checkAndExpireReservations();
         return books.get(bookId);
     }
 
@@ -607,13 +608,7 @@ public class LibraryService {
         // Rule: max 2 ACTIVE borrowings per student. Reservations do NOT
         // count toward this limit because the reserved book has not yet
         // been actually borrowed.
-        long activeCount = 0;
-        for (BorrowingRecord r : borrowings.values()) {
-            if (r.getStudentId().equals(studentId) && r.getStatus() == BorrowingRecord.Status.ACTIVE) {
-                activeCount++;
-            }
-        }
-        if (activeCount >= borrowingPolicy.maxActiveBorrowings()) {
+        if (countActiveBorrowings(studentId) >= borrowingPolicy.maxActiveBorrowings()) {
             return error(res, "You have reached the borrowing limit of "
                     + borrowingPolicy.maxActiveBorrowings() + " active books. Please return one before borrowing another.");
         }
@@ -650,20 +645,7 @@ public class LibraryService {
                 borrowingPolicy.initialDays() + " days", "ACTIVE", "");
         receipts.put(receiptNo, receipt);
 
-        // Decrease available copies. If none are left, mark the book BORROWED.
-        b.setAvailableCopies(b.getAvailableCopies() - 1);
-        if (b.getAvailableCopies() <= 0) {
-            // If there is at least one active reservation on this book, it is
-            // considered RESERVED (someone is waiting); otherwise BORROWED.
-            boolean hasActiveRes = false;
-            for (Reservation rv : reservations.values()) {
-                if (rv.getBookId().equals(bookId) && rv.isActive()) {
-                    hasActiveRes = true;
-                    break;
-                }
-            }
-            b.setStatus(hasActiveRes ? Book.Status.RESERVED : Book.Status.BORROWED);
-        }
+        refreshInventoryAndQueue();
         persist();
 
         res.put("success", true);
@@ -677,6 +659,7 @@ public class LibraryService {
 
     public synchronized Map<String, Object> returnBook(String studentId, String recordId,
                                                        String damageCategory) {
+        checkAndExpireReservations();
         Map<String, Object> res = new LinkedHashMap<>();
         BorrowingRecord rec = borrowings.get(recordId);
         if (rec == null) return error(res, "Borrowing record not found.");
@@ -706,26 +689,7 @@ public class LibraryService {
         rec.setDamagePenalty(damagePenalty);
         rec.setOverduePenalty(overduePenalty);
 
-        // Return one copy to the shelf and refresh the book's status.
-        Book b = books.get(rec.getBookId());
-        if (b != null) {
-            b.setAvailableCopies(Math.min(b.getTotalCopies(), b.getAvailableCopies() + 1));
-            // If at least one copy is now available, the book is AVAILABLE.
-            // Otherwise, if there is an active reservation, it is RESERVED.
-            // Otherwise, it stays BORROWED.
-            if (b.getAvailableCopies() > 0) {
-                b.setStatus(Book.Status.AVAILABLE);
-            } else {
-                boolean hasActiveRes = false;
-                for (Reservation r : reservations.values()) {
-                    if (r.getBookId().equals(rec.getBookId()) && r.isActive()) {
-                        hasActiveRes = true;
-                        break;
-                    }
-                }
-                b.setStatus(hasActiveRes ? Book.Status.RESERVED : Book.Status.BORROWED);
-            }
-        }
+        refreshInventoryAndQueue();
 
         // Update the receipt's status & return date (it is NOT deleted)
         DigitalReceipt d = receipts.get(rec.getReceiptNo());
@@ -750,6 +714,7 @@ public class LibraryService {
     }
 
     public synchronized Map<String, Object> extendBorrowing(String studentId, String recordId) {
+        checkAndExpireReservations();
         Map<String, Object> res = new LinkedHashMap<>();
         BorrowingRecord rec = borrowings.get(recordId);
         if (rec == null) return error(res, "Borrowing record not found.");
@@ -776,6 +741,7 @@ public class LibraryService {
             long duration = ChronoUnit.DAYS.between(LocalDate.parse(rec.getBorrowDate()), newDue);
             d.setDuration(duration + " days (extended)");
         }
+        refreshInventoryAndQueue();
         persist();
 
         res.put("success", true);
@@ -804,71 +770,57 @@ public class LibraryService {
         String blockReason = borrowingBlockedReason(studentId);
         if (blockReason != null) return error(res, blockReason);
 
-        // A reservation can only be made if there are no copies immediately
-        // available to walk-in borrowers; otherwise the student should
-        // simply borrow the book.  We also allow reserving when the book
-        // is currently AVAILABLE but only has 1 copy and the student wants
-        // to lock it for later pickup - in that case we still reduce
-        // availableCopies by 1.
-        if (b.getAvailableCopies() <= 0) {
-            return error(res, "Only books with at least one available copy can be reserved. "
-                    + "This book is currently " + b.getStatus().name().toLowerCase() + ".");
+        if (b.getTotalCopies() == 0) {
+            return error(res, "This book has no remaining copies.");
         }
 
-        // Limit: max 2 active reservations per student.
-        long activeResCount = 0;
-        for (Reservation r : reservations.values()) {
-            if (r.getStudentId().equals(studentId) && r.isActive()) {
-                activeResCount++;
-            }
-        }
-        if (activeResCount >= reservationPolicy.maxActiveReservations()) {
+        if (countPendingReservations(studentId) >= reservationPolicy.maxActiveReservations()) {
             return error(res, "You have reached the reservation limit of "
-                    + reservationPolicy.maxActiveReservations() + " active reservations. "
-                    + "Please cancel or borrow one of your existing reservations first.");
+                    + reservationPolicy.maxActiveReservations() + " pending requests. "
+                    + "Please cancel a request or pick up a held book first.");
         }
 
         // Prevent same student from reserving the same book twice
         for (Reservation r : reservations.values()) {
             if (r.getStudentId().equals(studentId)
                     && r.getBookId().equals(bookId)
-                    && r.isActive()) {
+                    && r.isPending()) {
                 return error(res, "You have already reserved this book.");
             }
         }
 
         String reservationId = nextReservationId();
-        String expiryDate = reservationPolicy.expiryDate(LocalDate.now()).toString();
         Reservation r = new Reservation();
         r.setReservationId(reservationId);
         r.setStudentId(studentId);
         r.setBookId(bookId);
         r.setReserveDate(todayIso());
-        r.setExpiryDate(expiryDate);
-        r.setStatus(Reservation.Status.ACTIVE);
+        r.setStatus(Reservation.Status.WAITING);
         r.setExpiredPenalty(0);
         r.setPaidExpired(false);
         reservations.put(reservationId, r);
 
-        // A reservation locks one copy. If that drops availableCopies to 0,
-        // the book becomes RESERVED.
-        b.setAvailableCopies(b.getAvailableCopies() - 1);
-        if (b.getAvailableCopies() <= 0) {
-            b.setStatus(Book.Status.RESERVED);
-        }
+        refreshInventoryAndQueue();
         persist();
 
         res.put("success", true);
         res.put("reservationId", reservationId);
         res.put("bookId", bookId);
         res.put("reserveDate", r.getReserveDate());
-        res.put("expiryDate", expiryDate);
-        res.put("message", "Book reserved successfully. The reservation will expire on "
-                + expiryDate + ".");
+        res.put("status", r.getStatus().name());
+        res.put("expiryDate", r.getExpiryDate() == null ? "" : r.getExpiryDate());
+        if (r.isActive()) {
+            res.put("message", "Book reserved successfully. Pickup ends on " + r.getExpiryDate() + ".");
+        } else {
+            int position = queuePosition(r);
+            res.put("queuePosition", position);
+            res.put("message", "You joined the waitlist at position " + position + ".");
+        }
         return res;
     }
 
     public synchronized Map<String, Object> cancelReservation(String studentId, String reservationId) {
+        checkAndExpireReservations();
         Map<String, Object> res = new LinkedHashMap<>();
         Reservation r = reservations.get(reservationId);
         if (r == null) return error(res, "Reservation not found.");
@@ -889,31 +841,14 @@ public class LibraryService {
 
         r.setStatus(Reservation.Status.CANCELED);
 
-        // Return the locked copy to the shelf and refresh the book's status.
         Book b = books.get(r.getBookId());
-        if (b != null) {
-            b.setAvailableCopies(Math.min(b.getTotalCopies(), b.getAvailableCopies() + 1));
-            if (b.getAvailableCopies() > 0) {
-                b.setStatus(Book.Status.AVAILABLE);
-            } else {
-                // Other reservations still hold all copies.
-                boolean otherActiveRes = false;
-                for (Reservation other : reservations.values()) {
-                    if (other == r) continue;
-                    if (other.getBookId().equals(r.getBookId()) && other.isActive()) {
-                        otherActiveRes = true;
-                        break;
-                    }
-                }
-                b.setStatus(otherActiveRes ? Book.Status.RESERVED : Book.Status.BORROWED);
-            }
-        }
+        refreshInventoryAndQueue();
         persist();
 
         res.put("success", true);
         res.put("reservationId", reservationId);
         res.put("newBookStatus", b == null ? "UNKNOWN" : b.getStatus().name());
-        res.put("message", "Reservation canceled. The held copy has been returned to the shelf.");
+        res.put("message", "Reservation canceled.");
         return res;
     }
 
@@ -927,6 +862,7 @@ public class LibraryService {
      */
     public synchronized Map<String, Object> borrowReservedBook(String studentId,
                                                               String reservationId) {
+        checkAndExpireReservations();
         Map<String, Object> res = new LinkedHashMap<>();
         Student s = students.get(studentId);
         if (s == null) return error(res, "Student not found.");
@@ -946,14 +882,7 @@ public class LibraryService {
 
         // Max 2 active borrowings per student (reservations don't count
         // until they are converted into a borrowing).
-        long activeCount = 0;
-        for (BorrowingRecord rec : borrowings.values()) {
-            if (rec.getStudentId().equals(studentId)
-                    && rec.getStatus() == BorrowingRecord.Status.ACTIVE) {
-                activeCount++;
-            }
-        }
-        if (activeCount >= borrowingPolicy.maxActiveBorrowings()) {
+        if (countActiveBorrowings(studentId) >= borrowingPolicy.maxActiveBorrowings()) {
             return error(res, "You have reached the borrowing limit of "
                     + borrowingPolicy.maxActiveBorrowings() + " active books. Please return one before "
                     + "converting another reservation into a borrowing.");
@@ -961,15 +890,6 @@ public class LibraryService {
 
         Book b = books.get(r.getBookId());
         if (b == null) return error(res, "Book no longer exists.");
-        // The reservation locked one copy; that copy now becomes a borrowing.
-        // availableCopies does not change here (it was already reduced when
-        // the reservation was created).  We just need to make sure the
-        // book's status is BORROWED if no more copies are available.
-        if (b.getAvailableCopies() > 0) {
-            // Edge case: the reservation's locked copy needs to come from
-            // availableCopies, not the locked count.  We decrement it now.
-            b.setAvailableCopies(b.getAvailableCopies() - 1);
-        }
 
         // Create the borrowing + receipt (same flow as borrowBook).
         String recordId = nextBorrowId();
@@ -1005,20 +925,7 @@ public class LibraryService {
 
         // Mark the reservation as COMPLETED (it stays in history).
         r.setStatus(Reservation.Status.COMPLETED);
-        // The book stays in its current status (BORROWED or RESERVED) since
-        // availableCopies is unchanged - the locked copy just moved from
-        // "reserved" to "borrowed".
-        if (b.getAvailableCopies() <= 0) {
-            boolean hasOtherActiveRes = false;
-            for (Reservation rv : reservations.values()) {
-                if (rv == r) continue;
-                if (rv.getBookId().equals(r.getBookId()) && rv.isActive()) {
-                    hasOtherActiveRes = true;
-                    break;
-                }
-            }
-            b.setStatus(hasOtherActiveRes ? Book.Status.RESERVED : Book.Status.BORROWED);
-        }
+        refreshInventoryAndQueue();
         persist();
 
         res.put("success", true);
@@ -1035,6 +942,7 @@ public class LibraryService {
     //  Profile / history queries
     // =====================================================================
     public synchronized Map<String, Object> getProfile(String studentId) {
+        checkAndExpireReservations();
         Map<String, Object> res = new LinkedHashMap<>();
         Student s = students.get(studentId);
         if (s == null) {
@@ -1048,7 +956,10 @@ public class LibraryService {
         res.put("phone", s.getPhone());
         res.put("registeredAt", s.getRegisteredAt());
         res.put("activeBorrowings", countActiveBorrowings(studentId));
-        res.put("activeReservations", countActiveReservations(studentId));
+        long activeReservations = reservations.values().stream()
+                .filter(r -> r.getStudentId().equals(studentId) && r.isActive()).count();
+        res.put("activeReservations", activeReservations);
+        res.put("pendingReservations", countPendingReservations(studentId));
         res.put("maxBorrowings", borrowingPolicy.maxActiveBorrowings());
         res.put("maxReservations", reservationPolicy.maxActiveReservations());
         // Expose any blocking reason so the UI can warn the student.
@@ -1069,6 +980,7 @@ public class LibraryService {
     }
 
     public synchronized List<Map<String, Object>> getReservations(String studentId) {
+        checkAndExpireReservations();
         List<Map<String, Object>> out = new ArrayList<>();
         for (Reservation r : reservations.values()) {
             if (!r.getStudentId().equals(studentId)) continue;
@@ -1078,6 +990,7 @@ public class LibraryService {
     }
 
     public synchronized List<Map<String, Object>> getTransactionHistory(String studentId) {
+        checkAndExpireReservations();
         List<Map<String, Object>> out = new ArrayList<>();
         for (BorrowingRecord r : borrowings.values()) {
             if (!r.getStudentId().equals(studentId)) continue;
@@ -1227,6 +1140,7 @@ public class LibraryService {
         v.put("reserveDate", r.getReserveDate());
         v.put("expiryDate", r.getExpiryDate() == null ? "" : r.getExpiryDate());
         v.put("status", r.getStatus().name());
+        if (r.getStatus() == Reservation.Status.WAITING) v.put("queuePosition", queuePosition(r));
         v.put("expiredPenalty", r.getExpiredPenalty());
         v.put("expiredPaid", r.isPaidExpired());
         return v;
@@ -1254,9 +1168,8 @@ public class LibraryService {
 
     /**
      * Auto-expire any ACTIVE reservation whose pickup window has elapsed.
-     * Each expired reservation is marked EXPIRED, the held copy is returned
-     * to the shelf, and the owning student is charged a penalty that
-     * blocks future borrowing / reservation until it is paid.
+     * Expired holds release their copies for the queue and charge their
+     * owners a penalty that blocks borrowing and reservations until paid.
      */
     public synchronized void checkAndExpireReservations() {
         LocalDate today = LocalDate.now();
@@ -1270,33 +1183,16 @@ public class LibraryService {
                 if (created == null) created = today;
                 expiry = reservationPolicy.expiryDate(created);
                 r.setExpiryDate(expiry.format(DateTimeFormatter.ISO_DATE));
+                changed = true;
             }
             if (reservationPolicy.hasExpired(expiry, today)) {
                 r.setStatus(Reservation.Status.EXPIRED);
                 r.setExpiredPenalty(penaltyPolicy.expiredReservationCharge());
                 r.setPaidExpired(false);
-                // Return the locked copy.
-                Book b = books.get(r.getBookId());
-                if (b != null) {
-                    b.setAvailableCopies(Math.min(b.getTotalCopies(), b.getAvailableCopies() + 1));
-                    if (b.getAvailableCopies() > 0) {
-                        b.setStatus(Book.Status.AVAILABLE);
-                    } else {
-                        boolean otherActiveRes = false;
-                        for (Reservation other : reservations.values()) {
-                            if (other == r) continue;
-                            if (other.getBookId().equals(r.getBookId()) && other.isActive()) {
-                                otherActiveRes = true;
-                                break;
-                            }
-                        }
-                        b.setStatus(otherActiveRes ? Book.Status.RESERVED : Book.Status.BORROWED);
-                    }
-                }
                 changed = true;
             }
         }
-        if (changed) persist();
+        if (refreshInventoryAndQueue() || changed) persist();
     }
 
     /**
@@ -1323,6 +1219,7 @@ public class LibraryService {
      * lost-book penalty is paid via {@link #payPenalty}.
      */
     public synchronized Map<String, Object> markBookAsLost(String studentId, String recordId) {
+        checkAndExpireReservations();
         Map<String, Object> res = new LinkedHashMap<>();
         BorrowingRecord rec = borrowings.get(recordId);
         if (rec == null) return error(res, "Borrowing record not found.");
@@ -1346,21 +1243,8 @@ public class LibraryService {
         Book b = books.get(rec.getBookId());
         if (b != null) {
             b.setTotalCopies(Math.max(0, b.getTotalCopies() - 1));
-            // availableCopies was already 0 for this borrower's copy (or
-            // reduced when the book was borrowed).  We do not increase it.
-            if (b.getAvailableCopies() > 0) {
-                b.setStatus(Book.Status.AVAILABLE);
-            } else {
-                boolean hasActiveRes = false;
-                for (Reservation rv : reservations.values()) {
-                    if (rv.getBookId().equals(rec.getBookId()) && rv.isActive()) {
-                        hasActiveRes = true;
-                        break;
-                    }
-                }
-                b.setStatus(hasActiveRes ? Book.Status.RESERVED : Book.Status.BORROWED);
-            }
         }
+        refreshInventoryAndQueue();
         // Update the receipt status to LOST.
         DigitalReceipt d = receipts.get(rec.getReceiptNo());
         if (d != null) {
@@ -1386,6 +1270,7 @@ public class LibraryService {
      */
     public synchronized Map<String, Object> payPenalty(String studentId, String type,
                                                        String relatedId) {
+        checkAndExpireReservations();
         Map<String, Object> res = new LinkedHashMap<>();
         String key = type == null ? "" : type.trim().toLowerCase(Locale.ROOT);
         PenaltyLookup lookup = penaltyLookups.get(key);
@@ -1396,8 +1281,71 @@ public class LibraryService {
         if (penalty == null) return error(res, lookup.missingMessage);
 
         Map<String, Object> result = penalty.settle(studentId);
-        if (Boolean.TRUE.equals(result.get("success"))) persist();
+        if (Boolean.TRUE.equals(result.get("success"))) {
+            refreshInventoryAndQueue();
+            persist();
+        }
         return result;
+    }
+
+    private boolean refreshInventoryAndQueue() {
+        Map<String, Integer> allocated = new HashMap<>();
+        for (BorrowingRecord record : borrowings.values()) {
+            if (record.getStatus() == BorrowingRecord.Status.ACTIVE) {
+                allocated.merge(record.getBookId(), 1, Integer::sum);
+            }
+        }
+        Map<String, Integer> held = new HashMap<>();
+        for (Reservation reservation : reservations.values()) {
+            if (reservation.isActive()) {
+                held.merge(reservation.getBookId(), 1, Integer::sum);
+            }
+        }
+
+        boolean changed = false;
+        // LinkedHashMap preserves request order when saving and loading reservations.
+        for (Reservation reservation : reservations.values()) {
+            if (reservation.getStatus() != Reservation.Status.WAITING) continue;
+            String bookId = reservation.getBookId();
+            Book book = books.get(bookId);
+            if (book == null || book.getTotalCopies() == 0) {
+                reservation.setStatus(Reservation.Status.CANCELED);
+                changed = true;
+                continue;
+            }
+            int used = allocated.getOrDefault(bookId, 0) + held.getOrDefault(bookId, 0);
+            if (used < book.getTotalCopies()
+                    && borrowingBlockedReason(reservation.getStudentId()) == null) {
+                reservation.setExpiryDate(reservationPolicy.expiryDate(LocalDate.now()).toString());
+                reservation.setStatus(Reservation.Status.ACTIVE);
+                held.merge(bookId, 1, Integer::sum);
+                changed = true;
+            }
+        }
+
+        for (Book book : books.values()) {
+            int holds = held.getOrDefault(book.getBookId(), 0);
+            int available = Math.max(0, book.getTotalCopies()
+                    - allocated.getOrDefault(book.getBookId(), 0) - holds);
+            Book.Status status = available > 0 ? Book.Status.AVAILABLE
+                    : holds > 0 ? Book.Status.RESERVED : Book.Status.BORROWED;
+            if (book.getAvailableCopies() != available || book.getStatus() != status) {
+                book.setAvailableCopies(available);
+                book.setStatus(status);
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    private int queuePosition(Reservation target) {
+        int position = 0;
+        for (Reservation reservation : reservations.values()) {
+            if (reservation.getStatus() == Reservation.Status.WAITING
+                    && reservation.getBookId().equals(target.getBookId())) position++;
+            if (reservation == target) break;
+        }
+        return position;
     }
 
     private long countActiveBorrowings(String studentId) {
@@ -1409,10 +1357,10 @@ public class LibraryService {
         return n;
     }
 
-    private long countActiveReservations(String studentId) {
+    private long countPendingReservations(String studentId) {
         long n = 0;
         for (Reservation r : reservations.values()) {
-            if (r.getStudentId().equals(studentId) && r.isActive()) n++;
+            if (r.getStudentId().equals(studentId) && r.isPending()) n++;
         }
         return n;
     }

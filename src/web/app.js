@@ -312,7 +312,7 @@
     const badge = status === 'AVAILABLE' ? 'badge-available'
               : status === 'BORROWED'   ? 'badge-borrowed'
               : 'badge-reserved';
-    const total = b.totalCopies || 1;
+    const total = b.totalCopies ?? 1;
     const avail = b.availableCopies != null ? b.availableCopies : total;
 
     // Expected return date strip: shown for BORROWED / RESERVED books
@@ -339,6 +339,8 @@
       } else {
         actions = `<span class="muted" style="font-size:.85rem;">Sign in to borrow or reserve</span>`;
       }
+    } else if (state.student && total > 0) {
+      actions = `<button class="btn btn-secondary btn-sm" data-action="reserve" data-id="${escapeHtml(b.bookId)}">Join Waitlist</button>`;
     } else {
       actions = `<span class="badge ${badge}">${status}</span>`;
     }
@@ -415,8 +417,12 @@
       } else {
         actionsHtml = `<span class="muted">Sign in to borrow or reserve this book.</span>`;
       }
+    } else if (b.totalCopies === 0) {
+      actionsHtml = '<span class="muted">No copies remain in the library.</span>';
+    } else if (state.student) {
+      actionsHtml = `<button class="btn btn-secondary" data-action="reserve" data-id="${escapeHtml(b.bookId)}">Join Waitlist</button>`;
     } else {
-      actionsHtml = `<span class="muted">This book is currently ${status.toLowerCase()} and cannot be borrowed or reserved.</span>`;
+      actionsHtml = '<span class="muted">Sign in to join the waitlist.</span>';
     }
     $('#bookDetailsBody').innerHTML = `
       <div class="book-details">
@@ -474,7 +480,7 @@
     if (!state.student) { toast('Please sign in first.', 'error'); showView('auth'); return; }
     const r = await api('/api/reserve', { method: 'POST', body: { bookId } });
     if (r.ok && r.data && r.data.success) {
-      toast('Book reserved successfully.', 'success');
+      toast(r.data.message, 'success');
       await loadCatalog();
     } else {
       toast((r.data && r.data.message) || 'Reservation failed.', 'error');
@@ -684,6 +690,8 @@
         actions = `
           <button class="btn btn-primary btn-sm" data-action="borrow-reserved" data-id="${escapeHtml(r.reservationId)}">Borrow</button>
           <button class="btn btn-danger btn-sm" data-action="cancel-reservation" data-id="${escapeHtml(r.reservationId)}">Cancel Reservation</button>`;
+      } else if (r.status === 'WAITING') {
+        actions = `<button class="btn btn-danger btn-sm" data-action="cancel-reservation" data-id="${escapeHtml(r.reservationId)}">Leave Waitlist</button>`;
       }
       const badgeCls = r.status === 'ACTIVE' ? 'badge-reserved'
                     : r.status === 'COMPLETED' ? 'badge-available'
@@ -700,6 +708,8 @@
           <div class="record-meta">
             <div><div class="label">Reserve Date</div><div class="value">${escapeHtml(r.reserveDate)}</div></div>
             <div><div class="label">Book ID</div><div class="value">${escapeHtml(r.bookId)}</div></div>
+            ${r.status === 'WAITING' ? `<div><div class="label">Queue Position</div><div class="value">${escapeHtml(r.queuePosition)}</div></div>` : ''}
+            ${r.status === 'ACTIVE' ? `<div><div class="label">Pickup Deadline</div><div class="value">${escapeHtml(r.expiryDate)}</div></div>` : ''}
           </div>
           ${actions ? `<div class="record-actions">${actions}</div>` : ''}
         </div>`;
@@ -709,7 +719,7 @@
 
   function askCancelReservation(reservationId) {
     openConfirm('Cancel Reservation',
-      'Are you sure you want to cancel this reservation? The book will become available to other students.',
+      'Are you sure you want to cancel this request?',
       async () => {
         const r = await api('/api/cancel-reservation', { method: 'POST', body: { reservationId } });
         if (r.ok && r.data && r.data.success) {
@@ -960,7 +970,7 @@
       <div class="detail-row"><span class="k">Phone Number</span><span class="v">${escapeHtml(p.phone)}</span></div>
       <div class="detail-row"><span class="k">Registered At</span><span class="v">${escapeHtml(p.registeredAt)}</span></div>
       <div class="detail-row"><span class="k">Active Borrowings</span><span class="v">${p.activeBorrowings} / ${p.maxBorrowings}</span></div>
-      <div class="detail-row"><span class="k">Active Reservations</span><span class="v">${p.activeReservations}</span></div>
+      <div class="detail-row"><span class="k">Reservations and Waitlist Entries</span><span class="v">${p.pendingReservations}</span></div>
     `;
   }
 

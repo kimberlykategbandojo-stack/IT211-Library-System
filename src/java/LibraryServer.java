@@ -24,7 +24,7 @@
  *   POST /api/borrow              -> borrow a book
  *   POST /api/return             -> return a book (optionally with damage)
  *   POST /api/extend             -> extend a borrowing once
- *   POST /api/reserve            -> reserve an available book
+ *   POST /api/reserve            -> reserve an available copy or join the waitlist
  *   POST /api/cancel-reservation -> cancel an active reservation
  *   POST /api/borrow-reserved    -> convert an active reservation into a borrowing
  *   POST /api/lost               -> report a borrowed book as lost (P1000 penalty)

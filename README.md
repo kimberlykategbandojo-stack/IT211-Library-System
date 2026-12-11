@@ -62,7 +62,10 @@ Register with an eight-digit Student ID, full name, and phone number, and accept
 
 - Search books by title, author, or category and view their availability.
 - Borrow books for three days, with one two-day extension per borrowing.
-- Reserve books; reservations expire after seven days if they are not canceled or converted into a borrowing.
+- Borrow up to two books at a time. Active loans and pickup holds each use one physical copy.
+- Place up to two reservation requests at a time, including pickup holds and waitlist entries.
+- Join a book’s waitlist when all copies are in use. The earliest eligible request gets the next copy released by a return, cancellation, or expired hold. Students with borrowing restrictions retain their place and are skipped while blocked.
+- The seven-day pickup window starts when a copy is held. Waitlist entries can be canceled without a penalty. If the last copy is lost, the waitlist closes.
 - Return books and view borrowing receipts, transaction history, profile details, and penalties.
 - Track penalties for overdue, damaged, lost, or expired-reservation cases.
 - Use a responsive interface on desktop and mobile browsers.

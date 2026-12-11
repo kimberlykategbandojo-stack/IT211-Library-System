@@ -15,29 +15,7 @@
  *   - Composition: LibraryService owns FileStorage and all entity collections.
  *   - Encapsulation: every collection is private and mutated only through
  *     synchronized service methods.
- *   - Single responsibility: this class is the only place where the
- *     borrowing rules are enforced.
- *
- * Thread safety
- *   Every public mutation method is `synchronized`. The HttpServer uses
- *   multiple worker threads, so concurrent requests are serialised here
- *   before they can change book availability or create records.
- *
- * Borrowing rules (all enforced here, not in the browser)
- *   1. Each student may have at most TWO active borrowings.
- *   2. A student may NOT borrow a new book while they already have any
- *      UNRETURNED book.  Combined with rule 1 this effectively limits a
- *      student to ONE active borrowing at a time.  See the README for the
- *      full explanation.
- *   3. Initial borrowing period: 3 days.
- *   4. Each record may be extended ONCE, adding 2 days.
- *   5. A book that is BORROWED or RESERVED cannot be borrowed by anyone
- *      else, and cannot be reserved again.
- *   6. Returns are final; the historical record is preserved.
- *
- * Penalty rules (all calculated here, never trusted from the browser)
- *   - Overdue: P10 per completed overdue day.
- *   - Damage: minor=P50, moderate=P150, severe=P300 (configurable below).
+ *   - Delegation: policy interfaces supply the rules used by transactions.
  */
 import java.io.IOException;
 import java.time.LocalDate;
@@ -51,24 +29,17 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 
 public class LibraryService {
 
-    // ----- configurable policy values ------------------------------------
-    public static final int MAX_ACTIVE_BORROWS         = 2;
-    public static final int MAX_ACTIVE_RESERVATIONS    = 2;
-    public static final int INITIAL_BORROW_DAYS        = 3;
-    public static final int EXTENSION_DAYS             = 2;
-    public static final int OVERDUE_PENALTY_PER_DAY    = 20;   // was 10
-    public static final int DAMAGE_MINOR_PENALTY       = 50;
-    public static final int DAMAGE_MODERATE_PENALTY    = 150;
-    public static final int DAMAGE_SEVERE_PENALTY      = 300;
-    public static final int LOST_BOOK_PENALTY          = 1000;
-    public static final int RESERVATION_EXPIRY_DAYS    = 7;
-    public static final int EXPIRED_RESERVATION_PENALTY = 50;
+    private final BorrowingPolicy borrowingPolicy;
+    private final ReservationPolicy reservationPolicy;
+    private final PenaltyPolicy penaltyPolicy;
+    private final RegistrationPolicy registrationPolicy;
 
     private final FileStorage storage;
 
@@ -102,13 +73,24 @@ public class LibraryService {
     private final Map<String, String> sessions = new HashMap<>(); // token -> studentId
 
     public LibraryService(FileStorage storage) {
+        this(storage, new StandardBorrowingPolicy(), new StandardReservationPolicy(),
+                new StandardPenaltyPolicy(), new StandardRegistrationPolicy());
+    }
+
+    public LibraryService(FileStorage storage, BorrowingPolicy borrowingPolicy,
+                          ReservationPolicy reservationPolicy, PenaltyPolicy penaltyPolicy,
+                          RegistrationPolicy registrationPolicy) {
         this.storage = storage;
+        this.borrowingPolicy = Objects.requireNonNull(borrowingPolicy);
+        this.reservationPolicy = Objects.requireNonNull(reservationPolicy);
+        this.penaltyPolicy = Objects.requireNonNull(penaltyPolicy);
+        this.registrationPolicy = Objects.requireNonNull(registrationPolicy);
         load();
         if (books.isEmpty()) {
             seedSampleBooks();
             persist();
         }
-        // On startup, expire any reservations whose 1-week window has elapsed.
+        // On startup, expire any reservations whose pickup window has elapsed.
         checkAndExpireReservations();
     }
 
@@ -466,51 +448,18 @@ public class LibraryService {
     public synchronized Map<String, Object> registerStudent(String studentId, String fullName,
                                                              String phone, boolean agreed) {
         Map<String, Object> res = new LinkedHashMap<>();
-        // ---- Field presence checks (none of the 3 may be empty) ----
-        if (studentId == null || studentId.trim().isEmpty()) {
-            return error(res, "Student ID Number is required.");
+        String registrationError = registrationPolicy.rejectionReason(studentId, fullName, phone, agreed);
+        if (registrationError != null) return error(res, registrationError);
+        Student s;
+        try {
+            s = new Student(studentId, fullName, phone, agreed, nowIso());
+        } catch (IllegalArgumentException ex) {
+            return error(res, ex.getMessage());
         }
-        if (fullName == null || fullName.trim().isEmpty()) {
-            return error(res, "Full Name is required.");
-        }
-        if (phone == null || phone.trim().isEmpty()) {
-            return error(res, "Phone Number is required.");
-        }
-        if (!phone.trim().matches("[\\d+()\\-\\s]+")
-                || phone.replaceAll("[^\\d]", "").length() < 7) {
-            return error(res, "Phone Number must contain at least 7 digits and only phone-number characters.");
-        }
-        if (!agreed) {
-            return error(res, "You must agree to the Terms and Conditions before registering.");
-        }
-
-        String id = studentId.trim();
-
-        // ---- Student ID Number must be exactly 8 digits (no letters, no email) ----
-        if (!id.matches("\\d{8}")) {
-            return error(res, "Student ID Number must be exactly 8 digits "
-                    + "(numbers only, e.g. 20231234). Letters, spaces, '@' and other "
-                    + "characters are not allowed.");
-        }
-
-        // ---- Full Name must include both a given name and a surname ----
-        String[] nameParts = fullName.trim().split("\\s+");
-        if (nameParts.length < 2) {
-            return error(res, "Full Name must include both a first name and a surname. "
-                    + "Please enter your complete name as it appears on your school records.");
-        }
-        for (String np : nameParts) {
-            if (np.replace("-", "").replace("'", "").length() < 2
-                    || !np.matches("[A-Za-z][A-Za-z'-]*")) {
-                return error(res, "Each part of your Full Name must start with a letter "
-                        + "and contain only letters, hyphens or apostrophes.");
-            }
-        }
-
+        String id = s.getStudentId();
         if (students.containsKey(id)) {
             return error(res, "A student with ID '" + id + "' is already registered. Please log in instead.");
         }
-        Student s = new Student(id, fullName.trim(), phone.trim(), true, nowIso());
         students.put(id, s);
         persist();
 
@@ -623,7 +572,7 @@ public class LibraryService {
             if (expectedReturnDate.isEmpty() || r.getDueDate().compareTo(expectedReturnDate) < 0) {
                 expectedReturnDate = r.getDueDate();
                 isExtended = r.isExtended();
-                daysOverdue = computeOverdueDays(r, LocalDate.now());
+                daysOverdue = penaltyPolicy.overdueDays(r, LocalDate.now());
             }
         }
         v.put("expectedReturnDate", expectedReturnDate);
@@ -664,16 +613,16 @@ public class LibraryService {
                 activeCount++;
             }
         }
-        if (activeCount >= MAX_ACTIVE_BORROWS) {
+        if (activeCount >= borrowingPolicy.maxActiveBorrowings()) {
             return error(res, "You have reached the borrowing limit of "
-                    + MAX_ACTIVE_BORROWS + " active books. Please return one before borrowing another.");
+                    + borrowingPolicy.maxActiveBorrowings() + " active books. Please return one before borrowing another.");
         }
 
         // Create the record + receipt
         String recordId = nextBorrowId();
         String receiptNo = nextReceiptNo();
         String borrowDate = todayIso();
-        String dueDate = todayPlusDays(INITIAL_BORROW_DAYS);
+        String dueDate = todayPlusDays(borrowingPolicy.initialDays());
         String borrowDateTime = nowIso();
 
         BorrowingRecord rec = new BorrowingRecord();
@@ -698,7 +647,7 @@ public class LibraryService {
         DigitalReceipt receipt = new DigitalReceipt(
                 receiptNo, studentId, s.getFullName(), bookId, b.getTitle(),
                 b.getAuthor(), borrowDateTime, dueDate,
-                INITIAL_BORROW_DAYS + " days", "ACTIVE", "");
+                borrowingPolicy.initialDays() + " days", "ACTIVE", "");
         receipts.put(receiptNo, receipt);
 
         // Decrease available copies. If none are left, mark the book BORROWED.
@@ -738,22 +687,18 @@ public class LibraryService {
             return error(res, "This book has already been returned.");
         }
 
-        // Damage penalty (configurable in this class)
-        String cat = damageCategory == null ? "none" : damageCategory.trim().toLowerCase();
-        int damagePenalty = 0;
-        switch (cat) {
-            case "minor":    damagePenalty = DAMAGE_MINOR_PENALTY;    break;
-            case "moderate": damagePenalty = DAMAGE_MODERATE_PENALTY; break;
-            case "severe":   damagePenalty = DAMAGE_SEVERE_PENALTY;  break;
-            case "":
-            case "none":     cat = "none"; damagePenalty = 0;        break;
-            default:
-                return error(res, "Invalid damage category. Use: none, minor, moderate, severe.");
+        String cat = damageCategory == null ? "" : damageCategory.trim().toLowerCase(Locale.ROOT);
+        if (cat.isEmpty()) cat = "none";
+        int damagePenalty;
+        try {
+            damagePenalty = penaltyPolicy.damageCharge(cat);
+        } catch (IllegalArgumentException ex) {
+            return error(res, ex.getMessage());
         }
 
         // Final overdue penalty (computed on the server)
-        int overdueDays = computeOverdueDays(rec, LocalDate.now());
-        int overduePenalty = overdueDays * OVERDUE_PENALTY_PER_DAY;
+        int overdueDays = penaltyPolicy.overdueDays(rec, LocalDate.now());
+        int overduePenalty = penaltyPolicy.overdueCharge(overdueDays);
 
         rec.setReturnDate(todayIso());
         rec.setStatus(BorrowingRecord.Status.RETURNED);
@@ -814,21 +759,22 @@ public class LibraryService {
         if (rec.getStatus() != BorrowingRecord.Status.ACTIVE) {
             return error(res, "Only active borrowings can be extended.");
         }
-        if (rec.isExtended()) {
+        if (!borrowingPolicy.canExtend(rec)) {
             return error(res, "This borrowing has already been extended once. "
                     + "Further extensions are not allowed.");
         }
-        // Add EXTENSION_DAYS to the current due date
+        // Extend the current due date.
         LocalDate cur = parseDate(rec.getDueDate());
         if (cur == null) cur = LocalDate.now();
-        LocalDate newDue = cur.plusDays(EXTENSION_DAYS);
+        LocalDate newDue = cur.plusDays(borrowingPolicy.extensionDays());
         rec.setDueDate(newDue.format(DateTimeFormatter.ISO_DATE));
         rec.setExtended(true);
 
         DigitalReceipt d = receipts.get(rec.getReceiptNo());
         if (d != null) {
             d.setDueDate(rec.getDueDate());
-            d.setDuration((INITIAL_BORROW_DAYS + EXTENSION_DAYS) + " days (extended)");
+            long duration = ChronoUnit.DAYS.between(LocalDate.parse(rec.getBorrowDate()), newDue);
+            d.setDuration(duration + " days (extended)");
         }
         persist();
 
@@ -836,7 +782,7 @@ public class LibraryService {
         res.put("recordId", recordId);
         res.put("newDueDate", rec.getDueDate());
         res.put("extended", true);
-        res.put("message", "Borrowing extended by " + EXTENSION_DAYS
+        res.put("message", "Borrowing extended by " + borrowingPolicy.extensionDays()
                 + " days. New due date: " + rec.getDueDate());
         return res;
     }
@@ -876,9 +822,9 @@ public class LibraryService {
                 activeResCount++;
             }
         }
-        if (activeResCount >= MAX_ACTIVE_RESERVATIONS) {
+        if (activeResCount >= reservationPolicy.maxActiveReservations()) {
             return error(res, "You have reached the reservation limit of "
-                    + MAX_ACTIVE_RESERVATIONS + " active reservations. "
+                    + reservationPolicy.maxActiveReservations() + " active reservations. "
                     + "Please cancel or borrow one of your existing reservations first.");
         }
 
@@ -892,7 +838,7 @@ public class LibraryService {
         }
 
         String reservationId = nextReservationId();
-        String expiryDate = todayPlusDays(RESERVATION_EXPIRY_DAYS);
+        String expiryDate = reservationPolicy.expiryDate(LocalDate.now()).toString();
         Reservation r = new Reservation();
         r.setReservationId(reservationId);
         r.setStudentId(studentId);
@@ -918,7 +864,7 @@ public class LibraryService {
         res.put("reserveDate", r.getReserveDate());
         res.put("expiryDate", expiryDate);
         res.put("message", "Book reserved successfully. The reservation will expire on "
-                + expiryDate + " (7 days from today).");
+                + expiryDate + ".");
         return res;
     }
 
@@ -977,9 +923,7 @@ public class LibraryService {
      * in history - not deleted), the book becomes BORROWED, and a digital
      * receipt is generated exactly as in a normal borrowing.
      *
-     * All standard borrowing rules still apply - including the rule that
-     * a student may not borrow a new book while they already have any
-     * unreturned book.
+     * The same borrowing eligibility and limit apply to the conversion.
      */
     public synchronized Map<String, Object> borrowReservedBook(String studentId,
                                                               String reservationId) {
@@ -1009,9 +953,9 @@ public class LibraryService {
                 activeCount++;
             }
         }
-        if (activeCount >= MAX_ACTIVE_BORROWS) {
+        if (activeCount >= borrowingPolicy.maxActiveBorrowings()) {
             return error(res, "You have reached the borrowing limit of "
-                    + MAX_ACTIVE_BORROWS + " active books. Please return one before "
+                    + borrowingPolicy.maxActiveBorrowings() + " active books. Please return one before "
                     + "converting another reservation into a borrowing.");
         }
 
@@ -1031,7 +975,7 @@ public class LibraryService {
         String recordId = nextBorrowId();
         String receiptNo = nextReceiptNo();
         String borrowDate = todayIso();
-        String dueDate = todayPlusDays(INITIAL_BORROW_DAYS);
+        String dueDate = todayPlusDays(borrowingPolicy.initialDays());
         String borrowDateTime = nowIso();
 
         BorrowingRecord rec = new BorrowingRecord();
@@ -1056,7 +1000,7 @@ public class LibraryService {
         DigitalReceipt receipt = new DigitalReceipt(
                 receiptNo, studentId, s.getFullName(), r.getBookId(), b.getTitle(),
                 b.getAuthor(), borrowDateTime, dueDate,
-                INITIAL_BORROW_DAYS + " days", "ACTIVE", "");
+                borrowingPolicy.initialDays() + " days", "ACTIVE", "");
         receipts.put(receiptNo, receipt);
 
         // Mark the reservation as COMPLETED (it stays in history).
@@ -1105,8 +1049,8 @@ public class LibraryService {
         res.put("registeredAt", s.getRegisteredAt());
         res.put("activeBorrowings", countActiveBorrowings(studentId));
         res.put("activeReservations", countActiveReservations(studentId));
-        res.put("maxBorrowings", MAX_ACTIVE_BORROWS);
-        res.put("maxReservations", MAX_ACTIVE_RESERVATIONS);
+        res.put("maxBorrowings", borrowingPolicy.maxActiveBorrowings());
+        res.put("maxReservations", reservationPolicy.maxActiveReservations());
         // Expose any blocking reason so the UI can warn the student.
         String block = borrowingBlockedReason(studentId);
         res.put("blocked", block != null);
@@ -1187,11 +1131,11 @@ public class LibraryService {
             int overduePenalty;
             if (r.getStatus() == BorrowingRecord.Status.RETURNED
                     || r.getStatus() == BorrowingRecord.Status.LOST) {
-                overdueDays = r.getOverduePenalty() / OVERDUE_PENALTY_PER_DAY;
+                overdueDays = penaltyPolicy.overdueDays(r, LocalDate.now());
                 overduePenalty = r.getOverduePenalty();
             } else {
-                overdueDays = computeOverdueDays(r, today);
-                overduePenalty = overdueDays * OVERDUE_PENALTY_PER_DAY;
+                overdueDays = penaltyPolicy.overdueDays(r, today);
+                overduePenalty = penaltyPolicy.overdueCharge(overdueDays);
             }
             p.put("overdueDays", overdueDays);
             p.put("overduePenalty", overduePenalty);
@@ -1260,12 +1204,12 @@ public class LibraryService {
 
         // Live overdue flag for active records
         if (r.getStatus() == BorrowingRecord.Status.ACTIVE) {
-            int od = computeOverdueDays(r, LocalDate.now());
+            int od = penaltyPolicy.overdueDays(r, LocalDate.now());
             v.put("overdueDays", od);
-            v.put("overduePenalty", od * OVERDUE_PENALTY_PER_DAY);
+            v.put("overduePenalty", penaltyPolicy.overdueCharge(od));
             v.put("computedStatus", od > 0 ? "OVERDUE" : "ACTIVE");
         } else {
-            v.put("overdueDays", r.getOverduePenalty() / OVERDUE_PENALTY_PER_DAY);
+            v.put("overdueDays", penaltyPolicy.overdueDays(r, LocalDate.now()));
             v.put("overduePenalty", r.getOverduePenalty());
             v.put("computedStatus", r.getStatus().name());
         }
@@ -1309,7 +1253,7 @@ public class LibraryService {
     // =====================================================================
 
     /**
-     * Auto-expire any ACTIVE reservation whose 7-day window has elapsed.
+     * Auto-expire any ACTIVE reservation whose pickup window has elapsed.
      * Each expired reservation is marked EXPIRED, the held copy is returned
      * to the shelf, and the owning student is charged a penalty that
      * blocks future borrowing / reservation until it is paid.
@@ -1324,12 +1268,12 @@ public class LibraryService {
                 // Backfill expiry date for old records.
                 LocalDate created = parseDate(r.getReserveDate());
                 if (created == null) created = today;
-                expiry = created.plusDays(RESERVATION_EXPIRY_DAYS);
+                expiry = reservationPolicy.expiryDate(created);
                 r.setExpiryDate(expiry.format(DateTimeFormatter.ISO_DATE));
             }
-            if (today.isAfter(expiry)) {
+            if (reservationPolicy.hasExpired(expiry, today)) {
                 r.setStatus(Reservation.Status.EXPIRED);
-                r.setExpiredPenalty(EXPIRED_RESERVATION_PENALTY);
+                r.setExpiredPenalty(penaltyPolicy.expiredReservationCharge());
                 r.setPaidExpired(false);
                 // Return the locked copy.
                 Book b = books.get(r.getBookId());
@@ -1364,44 +1308,16 @@ public class LibraryService {
      *   - any unpaid expired-reservation penalty.
      */
     public synchronized String borrowingBlockedReason(String studentId) {
-        // 1. Active overdue borrowings
-        for (BorrowingRecord r : borrowings.values()) {
-            if (!r.getStudentId().equals(studentId)) continue;
-            if (r.getStatus() == BorrowingRecord.Status.ACTIVE) {
-                int od = computeOverdueDays(r, LocalDate.now());
-                if (od > 0) {
-                    return "You have an overdue book ('"
-                            + (books.get(r.getBookId()) == null ? r.getBookId()
-                                : books.get(r.getBookId()).getTitle())
-                            + "') that is " + od + " day(s) overdue. "
-                            + "Please return it and settle the penalty before borrowing or reserving again.";
-                }
-            }
-        }
-        // 2. Unpaid lost-book penalty
-        for (BorrowingRecord r : borrowings.values()) {
-            if (!r.getStudentId().equals(studentId)) continue;
-            if (r.isLost() && !r.isPaidLost()) {
-                return "You have an unpaid lost-book penalty of \u20B1"
-                        + r.getLostPenalty()
-                        + ". Please settle it before borrowing or reserving again.";
-            }
-        }
-        // 3. Unpaid expired-reservation penalty
-        for (Reservation r : reservations.values()) {
-            if (!r.getStudentId().equals(studentId)) continue;
-            if (r.getStatus() == Reservation.Status.EXPIRED && !r.isPaidExpired()) {
-                return "You have an unpaid expired-reservation penalty of \u20B1"
-                        + r.getExpiredPenalty()
-                        + ". Please settle it before borrowing or reserving again.";
-            }
-        }
-        return null;
+        return borrowingPolicy.blockedReason(studentId, borrowings.values(), reservations.values(),
+                bookId -> {
+                    Book book = books.get(bookId);
+                    return book == null ? bookId : book.getTitle();
+                }, penaltyPolicy, LocalDate.now());
     }
 
     /**
      * Mark a borrowed book as lost.  The borrowing record is closed, the
-     * borrower is charged a fixed lost-book penalty (P1000), and the
+     * borrower is charged the lost-book penalty, and the
      * book's totalCopies is decreased by one (the copy is gone).
      * The student cannot borrow or reserve anything else until the
      * lost-book penalty is paid via {@link #payPenalty}.
@@ -1419,8 +1335,9 @@ public class LibraryService {
         if (rec.isLost()) {
             return error(res, "This book has already been reported as lost.");
         }
+        int lostPenalty = penaltyPolicy.lostBookCharge();
         rec.setLost(true);
-        rec.setLostPenalty(LOST_BOOK_PENALTY);
+        rec.setLostPenalty(lostPenalty);
         rec.setLostDate(todayIso());
         rec.setReturnDate("");
         rec.setStatus(BorrowingRecord.Status.LOST);
@@ -1454,9 +1371,9 @@ public class LibraryService {
 
         res.put("success", true);
         res.put("recordId", recordId);
-        res.put("lostPenalty", LOST_BOOK_PENALTY);
+        res.put("lostPenalty", lostPenalty);
         res.put("lostDate", rec.getLostDate());
-        res.put("message", "Book reported as lost. A penalty of \u20B1" + LOST_BOOK_PENALTY
+        res.put("message", "Book reported as lost. A penalty of \u20B1" + lostPenalty
                 + " has been applied to your account. You must settle this penalty "
                 + "before you can borrow or reserve another book.");
         return res;
@@ -1498,19 +1415,6 @@ public class LibraryService {
             if (r.getStudentId().equals(studentId) && r.isActive()) n++;
         }
         return n;
-    }
-
-    /**
-     * Compute completed overdue days. A book that becomes one full day
-     * overdue incurs P10. Days are counted from the day AFTER the due
-     * date up to (and including) today.
-     */
-    private int computeOverdueDays(BorrowingRecord r, LocalDate today) {
-        LocalDate due = parseDate(r.getDueDate());
-        if (due == null) return 0;
-        if (!today.isAfter(due)) return 0;
-        long days = ChronoUnit.DAYS.between(due, today);
-        return days > 0 ? (int) days : 0;
     }
 
     private LocalDate parseDate(String iso) {

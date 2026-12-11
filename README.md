@@ -36,13 +36,12 @@ Choose login or registration, then select a book by its ID. The console calls
 
 ## Run core class checks
 
-Compile the application and the dependency-free test classes, then run both test
+Compile the application and the dependency-free test class, then run the test
 programs:
 
 ```powershell
 javac -d out src\java\*.java src\test\*.java
-java -cp out ValidationTest
-java -cp out LibraryCoreTest
+java -cp out CoreClassesTest
 ```
 
 Keep that terminal open while using the website. Open the student website in your browser:
@@ -69,6 +68,23 @@ Register with an eight-digit Student ID, full name, and phone number, and accept
 - Use a responsive interface on desktop and mobile browsers.
 
 The system stores the sample catalog and student activity in `data/library-data.txt`. Unpaid penalties can restrict borrowing and reservations.
+
+## Rule and policy interfaces
+
+| Interface | Rules |
+| --- | --- |
+| `BorrowingPolicy` | Loan limit and duration, extension eligibility and duration, and restrictions for overdue loans or unpaid penalties |
+| `ReservationPolicy` | Active reservation limit and pickup window |
+| `PenaltyPolicy` | Overdue days and charges for overdue, damaged, lost, and unclaimed items |
+| `RegistrationPolicy` | Admission checks for student accounts |
+| `PayablePenalty` | Simulated settlement of lost-book and expired-reservation charges |
+
+The default `LibraryService` constructor wires the standard policies. The
+overloaded constructor accepts policy implementations for other rules.
+The website terms describe the standard policies.
+
+See the [class diagram](diagram/LS_Class_Diagram.drawio) for the service
+dependencies and policy implementations.
 
 ## Prototype notes
 

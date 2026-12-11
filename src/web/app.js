@@ -323,7 +323,7 @@
       const cls = b.daysOverdue > 0 ? 'overdue'
                 : (b.isExtended ? 'extended' : '');
       const extendedBadge = b.isExtended
-        ? `<span class="book-extended-badge">Extended +2 days</span>` : '';
+        ? `<span class="book-extended-badge">Extended</span>` : '';
       const text = b.daysOverdue > 0
         ? `Overdue by ${b.daysOverdue} day(s) - expected back ${b.expectedReturnDate}`
         : `Expected back: ${b.expectedReturnDate}`;
@@ -513,7 +513,7 @@
     if (r.status === 'CANCELED' || r.status === 'CANCELLED') cls.push('canceled');
     let actions = '';
     if (r.status === 'ACTIVE' || r.status === 'OVERDUE') {
-      actions += `<button class="btn btn-secondary btn-sm" data-action="extend" data-id="${escapeHtml(r.recordId)}" ${r.extended ? 'disabled' : ''}>${r.extended ? 'Extended' : 'Extend (+2 days)'}</button>`;
+      actions += `<button class="btn btn-secondary btn-sm" data-action="extend" data-id="${escapeHtml(r.recordId)}" ${r.extended ? 'disabled' : ''}>${r.extended ? 'Extended' : 'Extend'}</button>`;
       actions += `<button class="btn btn-primary btn-sm" data-action="return" data-id="${escapeHtml(r.recordId)}">Return Book</button>`;
       actions += `<button class="btn btn-danger btn-sm" data-action="lost" data-id="${escapeHtml(r.recordId)}">Report Lost</button>`;
     }
@@ -533,7 +533,7 @@
       penaltyBlock = `
         <div class="record-meta">
           <div><div class="label">Lost Date</div><div class="value danger">${escapeHtml(r.lostDate || '')}</div></div>
-          <div><div class="label">Lost Book Penalty</div><div class="value danger">&#8369;${r.lostPenalty || 1000}</div></div>
+          <div><div class="label">Lost Book Penalty</div><div class="value danger">&#8369;${r.lostPenalty}</div></div>
           <div><div class="label">Payment</div><div class="value ${r.lostPaid ? 'success' : 'danger'}">${r.lostPaid ? 'Settled' : 'Unpaid - settle in Penalties'}</div></div>
         </div>`;
     } else if (r.status === 'RETURNED') {
@@ -565,7 +565,7 @@
         <div class="record-meta">
           <div><div class="label">Borrow Date</div><div class="value">${escapeHtml(r.borrowDate)}</div></div>
           <div><div class="label">Due Date</div><div class="value">${escapeHtml(r.dueDate)}</div></div>
-          <div><div class="label">Extended</div><div class="value">${r.extended ? 'Yes (+2 days)' : 'No'}</div></div>
+          <div><div class="label">Extended</div><div class="value">${r.extended ? 'Yes' : 'No'}</div></div>
           ${r.returnDate ? `<div><div class="label">Return Date</div><div class="value">${escapeHtml(r.returnDate)}</div></div>` : ''}
         </div>
         ${penaltyBlock}

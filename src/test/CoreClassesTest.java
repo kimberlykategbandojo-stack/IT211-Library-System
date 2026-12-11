@@ -1,3 +1,4 @@
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -15,6 +16,7 @@ public class CoreClassesTest {
         testDigitalReceipt();
         testFileStorage();
         testLibraryServiceFlow();
+        testInjectedPolicies();
         testPolymorphicCheckpoint();
         testRequireText();
         testStudentId();
@@ -120,6 +122,43 @@ public class CoreClassesTest {
         Map<String, Object> receipt = (Map<String, Object>) receiptResult.get("receipt");
         assertEquals("1984", receipt.get("bookTitle"));
     }
+
+    private static void testInjectedPolicies() {
+        RegistrationPolicy standardRegistration = new StandardRegistrationPolicy();
+        RegistrationPolicy registration = (id, name, phone, agreed) -> id.equals("20260001")
+                ? "Registration is closed for this student."
+                : standardRegistration.rejectionReason(id, name, phone, agreed);
+        ReservationPolicy reservation = new ReservationPolicy() {
+            @Override
+            public int maxActiveReservations() {
+                return 1;
+            }
+
+            @Override
+            public LocalDate expiryDate(LocalDate reservedOn) {
+                return reservedOn.plusDays(4);
+            }
+
+            @Override
+            public boolean hasExpired(LocalDate expiry, LocalDate today) {
+                return today.isAfter(expiry);
+            }
+        };
+        LibraryService service = new LibraryService(new MemoryStorage(), new StandardBorrowingPolicy(),
+                reservation, new StandardPenaltyPolicy(), registration);
+        assertEquals("Registration is closed for this student.", service.registerStudent(
+                "20260001", "Ruth Gonzales", "09123456789", true).get("message"));
+        assertEquals(true, service.registerStudent("20261234", "Ruth Gonzales",
+                "09123456789", true).get("success"));
+
+        Map<String, Object> first = service.createReservation("20261234", "B001");
+        assertEquals(true, first.get("success"));
+        LocalDate reservedOn = LocalDate.parse((String) first.get("reserveDate"));
+        assertEquals(reservedOn.plusDays(4).toString(), first.get("expiryDate"));
+        assertEquals(false, service.createReservation("20261234", "B002").get("success"));
+        assertEquals(1, service.getProfile("20261234").get("maxReservations"));
+    }
+
 
     private static void testPolymorphicCheckpoint() {
         MemoryStorage storage = new MemoryStorage();

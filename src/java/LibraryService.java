@@ -246,7 +246,6 @@ public class LibraryService {
         sb.append('\n');
     }
 
-    private static String safe(String s) { return s == null ? "" : s; }
     private static int parseIntSafe(String s) {
         if (s == null || s.trim().isEmpty()) {
             throw new IllegalArgumentException("Expected a non-negative integer.");

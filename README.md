@@ -36,13 +36,16 @@ Choose login or registration, then select a book by its ID. The console calls
 
 ## Run core class checks
 
-Compile the application and the dependency-free test class, then run the test
-programs:
+From PowerShell in the project folder, compile the application and run the core tests:
 
 ```powershell
-javac -d out src\java\*.java src\test\*.java
+javac -d out src\java\*.java src\test\CoreClassesTest.java
 java -cp out CoreClassesTest
 ```
+
+The first command compiles the application classes from `src/java` together with
+`CoreClassesTest`. Running `java src\test\CoreClassesTest.java`
+directly leaves those application classes off the classpath and causes compilation errors.
 
 Keep that terminal open while using the website. Open the student website in your browser:
 

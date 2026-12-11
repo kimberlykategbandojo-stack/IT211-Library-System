@@ -45,7 +45,7 @@ public class LibraryConsole {
             String fullName = input.nextLine().trim();
             System.out.print("Phone number: ");
             String phone = input.nextLine().trim();
-            account = service.registerStudent(studentId, fullName, phone, true);
+            account = service.registerConsoleStudent(studentId, fullName, phone);
         } else {
             account = service.loginStudent(studentId);
         }
@@ -66,14 +66,13 @@ public class LibraryConsole {
 
         System.out.print("Enter the ID of the book to borrow: ");
         String bookId = input.nextLine().trim();
-        Map<String, Object> result = service.borrowBook(studentId, bookId);
-        if (!isSuccessful(result)) {
-            System.out.println("Could not borrow book: " + result.get("message"));
+        Map<String, Object> receipt = service.borrowBookWithReceipt(
+                (String) account.get("studentId"), bookId);
+        if (!isSuccessful(receipt)) {
+            System.out.println("Could not borrow book: " + receipt.get("message"));
             return;
         }
 
-        Map<String, Object> receipt = service.getReceipt(
-                studentId, String.valueOf(result.get("receiptNo")));
         System.out.println("\nBorrow complete!");
         System.out.println("Receipt: " + receipt.get("receiptNo"));
         System.out.println("Book: " + receipt.get("bookTitle"));

@@ -471,6 +471,12 @@ public class LibraryService {
         return res;
     }
 
+    /** Console registration uses the demo's existing implicit terms acceptance. */
+    public Map<String, Object> registerConsoleStudent(String studentId, String fullName,
+                                                       String phone) {
+        return registerStudent(studentId, fullName, phone, true);
+    }
+
     public synchronized Map<String, Object> loginStudent(String studentId) {
         Map<String, Object> res = new LinkedHashMap<>();
         if (studentId == null || studentId.trim().isEmpty()) {
@@ -655,6 +661,15 @@ public class LibraryService {
         res.put("borrowDate", borrowDate);
         res.put("message", "Book borrowed successfully. A digital receipt has been generated.");
         return res;
+    }
+
+    /** Borrows a book and includes the generated receipt fields on success. */
+    public synchronized Map<String, Object> borrowBookWithReceipt(String studentId, String bookId) {
+        Map<String, Object> result = borrowBook(studentId, bookId);
+        if (Boolean.TRUE.equals(result.get("success"))) {
+            result.putAll(receiptToView(receipts.get(result.get("receiptNo"))));
+        }
+        return result;
     }
 
     public synchronized Map<String, Object> returnBook(String studentId, String recordId,

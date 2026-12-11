@@ -16,6 +16,7 @@ public class CoreClassesTest {
         testDigitalReceipt();
         testFileStorage();
         testLibraryServiceFlow();
+        testDamageAssessmentVariants();
         testInjectedPolicies();
         testPolymorphicCheckpoint();
         testRequireText();
@@ -121,6 +122,26 @@ public class CoreClassesTest {
         @SuppressWarnings("unchecked")
         Map<String, Object> receipt = (Map<String, Object>) receiptResult.get("receipt");
         assertEquals("1984", receipt.get("bookTitle"));
+    }
+
+    private static void testDamageAssessmentVariants() {
+        Map<String, Integer> charges = Map.of("none", 0, "minor", 50, "moderate", 150, "severe", 300);
+        for (Map.Entry<String, Integer> variant : charges.entrySet()) {
+            MemoryStorage storage = new MemoryStorage();
+            LibraryService service = new LibraryService(storage);
+            String studentId = "20261234";
+            assertEquals(true, service.registerStudent(studentId, "Ruth Gonzales",
+                    "09123456789", true).get("success"));
+            Map<String, Object> borrowed = service.borrowBook(studentId, "B001");
+            assertEquals(true, borrowed.get("success"));
+            String recordId = (String) borrowed.get("recordId");
+            assertEquals(false, service.returnBook(studentId, recordId, "unknown").get("success"));
+
+            Map<String, Object> returned = service.returnBook(studentId, recordId, variant.getKey());
+            assertEquals(true, returned.get("success"));
+            assertEquals(variant.getKey(), returned.get("damageCategory"));
+            assertEquals(variant.getValue(), returned.get("damagePenalty"));
+        }
     }
 
     private static void testInjectedPolicies() {

@@ -83,6 +83,17 @@ The default `LibraryService` constructor wires the standard policies. The
 overloaded constructor accepts policy implementations for other rules.
 The website terms describe the standard policies.
 
+To select a damage assessment, open **Return** for an active borrowing and
+choose the book's condition before confirming. The return request selects the
+corresponding Java class at runtime.
+
+| Return condition | Assessment class | Damage charge |
+| --- | --- | ---: |
+| None | `NoDamageAssessment` | ₱0 |
+| Minor | `MinorDamageAssessment` | ₱50 |
+| Moderate | `ModerateDamageAssessment` | ₱150 |
+| Severe | `SevereDamageAssessment` | ₱300 |
+
 See the [class diagram](diagram/LS_Class_Diagram.drawio) for the service
 dependencies and policy implementations.
 

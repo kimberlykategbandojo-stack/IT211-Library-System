@@ -1,8 +1,14 @@
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.Map;
 
 final class StandardPenaltyPolicy implements PenaltyPolicy {
     private static final int DAILY_RATE = 20;
+    private static final Map<String, DamageAssessment> DAMAGE_ASSESSMENTS = Map.of(
+            "none", new NoDamageAssessment(),
+            "minor", new MinorDamageAssessment(),
+            "moderate", new ModerateDamageAssessment(),
+            "severe", new SevereDamageAssessment());
 
     @Override
     public int overdueDays(BorrowingRecord record, LocalDate today) {
@@ -25,14 +31,12 @@ final class StandardPenaltyPolicy implements PenaltyPolicy {
 
     @Override
     public int damageCharge(String category) {
-        switch (category) {
-            case "none": return 0;
-            case "minor": return 50;
-            case "moderate": return 150;
-            case "severe": return 300;
-            default: throw new IllegalArgumentException(
+        DamageAssessment assessment = DAMAGE_ASSESSMENTS.get(category);
+        if (assessment == null) {
+            throw new IllegalArgumentException(
                     "Invalid damage category. Use: none, minor, moderate, severe.");
         }
+        return assessment.charge();
     }
 
     @Override

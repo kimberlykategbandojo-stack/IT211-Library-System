@@ -13,7 +13,8 @@ public class Book extends LibraryEntity {
     public enum Status {
         AVAILABLE,   // At least one copy can be borrowed or reserved
         BORROWED,    // All copies are currently loaned out
-        RESERVED     // Reserved and no copies left for new borrowers
+        RESERVED,    // Reserved and no copies left for new borrowers
+        LOST         // All copies of this title have been confirmed lost
     }
 
     private String title;

@@ -22,13 +22,12 @@
  *   GET  /api/receipt?id=...     -> single receipt (must belong to caller)
  *   GET  /api/penalties          -> all penalties for the student
  *   POST /api/borrow              -> borrow a book
- *   POST /api/return             -> return a book (optionally with damage)
+ *   POST /api/return             -> submit a return request for librarian inspection
+ *   POST /api/staff/confirm-return -> confirm inspected return and record penalties
  *   POST /api/extend             -> extend a borrowing once
  *   POST /api/reserve            -> reserve an available copy or join the waitlist
  *   POST /api/cancel-reservation -> cancel an active reservation
  *   POST /api/borrow-reserved    -> convert an active reservation into a borrowing
- *   POST /api/lost               -> report a borrowed book as lost (P1000 penalty)
- *   POST /api/pay-penalty        -> settle (pay) a lost or expired-reservation penalty
  *
  * Request / response bodies are JSON for convenience, but the persistent
  * storage file (data/library-data.txt) is plain pipe-delimited text - JSON
@@ -63,6 +62,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.UUID;
 import java.util.function.BiConsumer;
 
 public class LibraryServer {
@@ -72,6 +73,7 @@ public class LibraryServer {
 
     private static final FileStorage storage = new FileStorage();
     private static final LibraryService service = new LibraryService(storage);
+    private static final Map<String, String> staffSessions = new ConcurrentHashMap<>();
 
     public static void main(String[] args) throws Exception {
         HttpServer server = HttpServer.create(new InetSocketAddress(PORT), 0);
@@ -79,6 +81,12 @@ public class LibraryServer {
         // API endpoints
         server.createContext("/api/register",           wrap(LibraryServer::handleRegister));
         server.createContext("/api/login",              wrap(LibraryServer::handleLogin));
+        server.createContext("/api/staff/login",        wrap(LibraryServer::handleStaffLogin));
+        server.createContext("/api/staff/logout",       wrap(LibraryServer::handleStaffLogout));
+        server.createContext("/api/staff/overview",     wrap(LibraryServer::handleStaffOverview));
+        server.createContext("/api/staff/confirm-lost", wrap(LibraryServer::handleStaffConfirmLost));
+        server.createContext("/api/staff/confirm-return", wrap(LibraryServer::handleStaffConfirmReturn));
+        server.createContext("/api/staff/settle-penalty", wrap(LibraryServer::handleStaffSettlePenalty));
         server.createContext("/api/logout",            wrap(LibraryServer::handleLogout));
         server.createContext("/api/books",             wrap(LibraryServer::handleBooks));
         server.createContext("/api/categories",       wrap(LibraryServer::handleCategories));
@@ -95,8 +103,6 @@ public class LibraryServer {
         server.createContext("/api/reserve",           wrap(LibraryServer::handleReserve));
         server.createContext("/api/cancel-reservation",wrap(LibraryServer::handleCancelReservation));
         server.createContext("/api/borrow-reserved",   wrap(LibraryServer::handleBorrowReserved));
-        server.createContext("/api/lost",              wrap(LibraryServer::handleLost));
-        server.createContext("/api/pay-penalty",       wrap(LibraryServer::handlePayPenalty));
 
         // Static files
         server.createContext("/", new StaticHandler());
@@ -167,6 +173,96 @@ public class LibraryServer {
         Map<String, Object> res = service.loginStudent(body.get("studentId"));
         sendJson(ex, res.containsKey("success") && (boolean) res.get("success") ? 200 : 400,
                 JsonUtil.toJson(res));
+    }
+
+    private static void handleStaffLogin(HttpExchange ex) throws IOException {
+        if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) {
+            sendJson(ex, 405, jsonError("Use POST."));
+            return;
+        }
+        String configuredUser = System.getenv("OLS_STAFF_USERNAME");
+        String configuredPassword = System.getenv("OLS_STAFF_PASSWORD");
+        if (configuredUser == null || configuredUser.isBlank()
+                || configuredPassword == null || configuredPassword.isBlank()) {
+            sendJson(ex, 503, jsonError("Librarian sign-in is not configured on this server."));
+            return;
+        }
+        Map<String, String> body = parseFormBody(readBody(ex));
+        if (!constantTimeEquals(configuredUser, body.get("username"))
+                || !constantTimeEquals(configuredPassword, body.get("password"))) {
+            sendJson(ex, 401, jsonError("Invalid librarian username or password."));
+            return;
+        }
+        String token = UUID.randomUUID().toString();
+        staffSessions.put(token, configuredUser);
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("success", true);
+        result.put("token", token);
+        result.put("staffName", configuredUser);
+        sendJson(ex, 200, JsonUtil.toJson(result));
+    }
+
+    private static void handleStaffLogout(HttpExchange ex) throws IOException {
+        if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) {
+            sendJson(ex, 405, jsonError("Use POST."));
+            return;
+        }
+        String token = tokenFrom(ex);
+        if (token != null) staffSessions.remove(token);
+        sendJson(ex, 200, "{\"success\":true}");
+    }
+
+    private static void handleStaffOverview(HttpExchange ex) throws IOException {
+        if (!"GET".equalsIgnoreCase(ex.getRequestMethod())) {
+            sendJson(ex, 405, jsonError("Use GET."));
+            return;
+        }
+        String token = tokenFrom(ex);
+        if (token == null || !staffSessions.containsKey(token)) {
+            sendJson(ex, 401, jsonError("Librarian sign-in is required to view this page."));
+            return;
+        }
+        sendJson(ex, 200, JsonUtil.toJson(service.getStaffOverview()));
+    }
+
+    private static void handleStaffConfirmLost(HttpExchange ex) throws IOException {
+        if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) { sendJson(ex, 405, jsonError("Use POST.")); return; }
+        if (!requireStaff(ex)) return;
+        Map<String, String> body = parseFormBody(readBody(ex));
+        Map<String, Object> res = service.confirmLost(body.get("recordId"), staffSessions.get(tokenFrom(ex)));
+        sendJson(ex, Boolean.TRUE.equals(res.get("success")) ? 200 : 400, JsonUtil.toJson(res));
+    }
+
+    private static void handleStaffConfirmReturn(HttpExchange ex) throws IOException {
+        if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) { sendJson(ex, 405, jsonError("Use POST.")); return; }
+        if (!requireStaff(ex)) return;
+        Map<String, String> body = parseFormBody(readBody(ex));
+        String recordId = body.getOrDefault("recordId", "");
+        if (recordId.isBlank()) { sendJson(ex, 400, jsonError("Missing recordId.")); return; }
+        Map<String, Object> res = service.confirmReturn(recordId, body.getOrDefault("damageCategory", "none"),
+                body.get("otherPenalty"), body.get("reason"), staffSessions.get(tokenFrom(ex)));
+        sendJson(ex, Boolean.TRUE.equals(res.get("success")) ? 200 : 400, JsonUtil.toJson(res));
+    }
+
+    private static void handleStaffSettlePenalty(HttpExchange ex) throws IOException {
+        if (!"POST".equalsIgnoreCase(ex.getRequestMethod())) { sendJson(ex, 405, jsonError("Use POST.")); return; }
+        if (!requireStaff(ex)) return;
+        Map<String, String> body = parseFormBody(readBody(ex));
+        Map<String, Object> res = service.confirmPenaltySettlement(body.get("type"), body.get("relatedId"), staffSessions.get(tokenFrom(ex)));
+        sendJson(ex, Boolean.TRUE.equals(res.get("success")) ? 200 : 400, JsonUtil.toJson(res));
+    }
+
+    private static boolean requireStaff(HttpExchange ex) throws IOException {
+        String token = tokenFrom(ex);
+        if (token != null && staffSessions.containsKey(token)) return true;
+        sendJson(ex, 401, jsonError("Librarian sign-in is required."));
+        return false;
+    }
+
+    private static boolean constantTimeEquals(String expected, String actual) {
+        if (expected == null || actual == null) return false;
+        return java.security.MessageDigest.isEqual(
+                expected.getBytes(StandardCharsets.UTF_8), actual.getBytes(StandardCharsets.UTF_8));
     }
 
     // ---- logout ----------------------------------------------------------
@@ -299,8 +395,7 @@ public class LibraryServer {
             sendJson(ex, 400, jsonError("Missing recordId."));
             return;
         }
-        String damage = body.getOrDefault("damageCategory", "none");
-        Map<String, Object> res = service.returnBook(sid, recordId, damage);
+        Map<String, Object> res = service.requestReturn(sid, recordId);
         sendJson(ex, res.containsKey("success") && (boolean) res.get("success") ? 200 : 400,
                 JsonUtil.toJson(res));
     }
@@ -357,35 +452,6 @@ public class LibraryServer {
             return;
         }
         Map<String, Object> res = service.borrowReservedBook(sid, reservationId);
-        sendJson(ex, res.containsKey("success") && (boolean) res.get("success") ? 200 : 400,
-                JsonUtil.toJson(res));
-    }
-
-    private static void handleLost(HttpExchange ex) throws IOException {
-        String sid = requireStudent(ex);
-        if (sid == null) return;
-        Map<String, String> body = parseFormBody(readBody(ex));
-        String recordId = body.get("recordId");
-        if (recordId == null || recordId.isEmpty()) {
-            sendJson(ex, 400, jsonError("Missing recordId."));
-            return;
-        }
-        Map<String, Object> res = service.markBookAsLost(sid, recordId);
-        sendJson(ex, res.containsKey("success") && (boolean) res.get("success") ? 200 : 400,
-                JsonUtil.toJson(res));
-    }
-
-    private static void handlePayPenalty(HttpExchange ex) throws IOException {
-        String sid = requireStudent(ex);
-        if (sid == null) return;
-        Map<String, String> body = parseFormBody(readBody(ex));
-        String type = body.getOrDefault("type", "");
-        String relatedId = body.getOrDefault("relatedId", "");
-        if (type.isEmpty() || relatedId.isEmpty()) {
-            sendJson(ex, 400, jsonError("Missing type or relatedId."));
-            return;
-        }
-        Map<String, Object> res = service.payPenalty(sid, type, relatedId);
         sendJson(ex, res.containsKey("success") && (boolean) res.get("success") ? 200 : 400,
                 JsonUtil.toJson(res));
     }

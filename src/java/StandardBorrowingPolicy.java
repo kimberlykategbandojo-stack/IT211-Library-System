@@ -26,10 +26,11 @@ final class StandardBorrowingPolicy implements BorrowingPolicy {
     public String blockedReason(String studentId, Iterable<BorrowingRecord> borrowings,
                                 Iterable<Reservation> reservations, Function<String, String> bookTitle,
                                 PenaltyPolicy penalties, LocalDate today) {
-        // 1. Active overdue borrowings
+        // Any active overdue book or unsettled recorded charge blocks new loans and reservations.
         for (BorrowingRecord r : borrowings) {
             if (!r.getStudentId().equals(studentId)) continue;
-            if (r.getStatus() == BorrowingRecord.Status.ACTIVE) {
+            if (r.getStatus() == BorrowingRecord.Status.ACTIVE
+                    || r.getStatus() == BorrowingRecord.Status.PENDING_RETURN) {
                 int od = penalties.overdueDays(r, today);
                 if (od > 0) {
                     return "You have an overdue book ('"
@@ -38,17 +39,15 @@ final class StandardBorrowingPolicy implements BorrowingPolicy {
                             + "Please return it and settle the penalty before borrowing or reserving again.";
                 }
             }
+            if (r.getOverduePenalty() > 0 && !r.isOverduePaid())
+                return "You have an unsettled overdue penalty for '" + bookTitle.apply(r.getBookId()) + "'. Please see the librarian.";
+            if (r.getDamagePenalty() > 0 && !r.isDamagePaid())
+                return "You have an unsettled damage penalty for '" + bookTitle.apply(r.getBookId()) + "'. Please see the librarian.";
+            if (r.isLost() && !r.isPaidLost())
+                return "You have an unresolved lost-book penalty for '" + bookTitle.apply(r.getBookId()) + "'. Please see the librarian.";
+            if (r.hasOutstandingBasePenalty() || r.currentDailyUnpaidFee(today) > 0)
+                return "You have an unpaid penalty for '" + bookTitle.apply(r.getBookId()) + "'. Borrowing and reservations are blocked until the librarian confirms settlement.";
         }
-        // 2. Unpaid lost-book penalty
-        for (BorrowingRecord r : borrowings) {
-            if (!r.getStudentId().equals(studentId)) continue;
-            if (r.isLost() && !r.isPaidLost()) {
-                return "You have an unpaid lost-book penalty of \u20B1"
-                        + r.getLostPenalty()
-                        + ". Please settle it before borrowing or reserving again.";
-            }
-        }
-        // 3. Unpaid expired-reservation penalty
         for (Reservation r : reservations) {
             if (!r.getStudentId().equals(studentId)) continue;
             if (r.getStatus() == Reservation.Status.EXPIRED && !r.isPaidExpired()) {

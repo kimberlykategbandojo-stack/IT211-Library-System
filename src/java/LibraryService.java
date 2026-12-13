@@ -1,22 +1,3 @@
-/**
- * LibraryService.java
- *
- * Central business-logic layer for the Online Library System.
- *
- * Responsibilities
- *   - Hold the in-memory state (students, books, records, reservations,
- *     receipts, counters, sessions) loaded from FileStorage at startup.
- *   - Enforce every borrowing / reservation / penalty rule.
- *   - Persist state back to FileStorage after every mutation.
- *   - Provide a simple in-memory session token store (NOT a secure
- *     authentication system - see the README for limitations).
- *
- * OOP concepts demonstrated
- *   - Composition: LibraryService owns FileStorage and all entity collections.
- *   - Encapsulation: every collection is private and mutated only through
- *     synchronized service methods.
- *   - Delegation: policy interfaces supply the rules used by transactions.
- */
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -32,7 +13,12 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.BiConsumer;
-import java.util.function.Function;
+
+/**
+ * Central business-logic layer for the Online Library System.
+ * It owns the in-memory library state, applies borrowing and penalty rules,
+ * and persists each transaction through FileStorage.
+ */
 
 public class LibraryService {
 
@@ -49,20 +35,6 @@ public class LibraryService {
     private final Map<String, BorrowingRecord>  borrowings   = new LinkedHashMap<>();
     private final Map<String, Reservation>      reservations = new LinkedHashMap<>();
     private final Map<String, DigitalReceipt>   receipts     = new LinkedHashMap<>();
-
-    private static final class PenaltyLookup {
-        final Function<String, PayablePenalty> find;
-        final String missingMessage;
-
-        PenaltyLookup(Function<String, PayablePenalty> find, String missingMessage) {
-            this.find = find;
-            this.missingMessage = missingMessage;
-        }
-    }
-
-    private final Map<String, PenaltyLookup> penaltyLookups = Map.of(
-            "lost", new PenaltyLookup(borrowings::get, "Borrowing record not found."),
-            "expired", new PenaltyLookup(reservations::get, "Reservation not found."));
 
     // ----- sequence counters (persisted) ---------------------------------
     private int borrowSeq     = 0;
@@ -169,6 +141,28 @@ public class LibraryService {
         r.setReceiptNo(p.length > 12 ? p[12] : "");
         r.setLostPenalty(p.length > 14 ? parseIntSafe(p[14]) : 0);
         r.setPaidLost(p.length > 16 && "true".equalsIgnoreCase(p[16]));
+        r.setOverduePaid(p.length > 18 && "true".equalsIgnoreCase(p[18]));
+        r.setDamagePaid(p.length > 19 && "true".equalsIgnoreCase(p[19]));
+        if (p.length > 20) r.recordSettlementHistory(p[20]);
+        r.setReturnRequestDate(p.length > 21 ? p[21] : "");
+        r.setPenaltyReason(p.length > 22 ? p[22] : "");
+        r.setOtherPenalty(p.length > 23 ? parseIntSafe(p[23]) : 0);
+        r.setOtherPaid(p.length > 24 && "true".equalsIgnoreCase(p[24]));
+        r.setPenaltyAssessedDate(p.length > 25 ? p[25] : "");
+        r.setDailyFeePaidThrough(p.length > 26 ? p[26] : "");
+        r.setDailyFeeBalance(p.length > 27 ? parseIntSafe(p[27]) : 0);
+        if (r.getPenaltyAssessedDate().isEmpty()
+                && (r.getOverduePenalty() > 0 || r.getDamagePenalty() > 0 || r.getLostPenalty() > 0)) {
+            r.setPenaltyAssessedDate(r.getStatus() == BorrowingRecord.Status.LOST
+                    ? r.getLostDate() : r.getReturnDate());
+        }
+        String originalDueDate = p.length > 28 ? p[28] : "";
+        if (originalDueDate.isEmpty()) {
+            LocalDate due = parseDate(r.getDueDate());
+            originalDueDate = r.isExtended() && due != null
+                    ? due.minusDays(borrowingPolicy.extensionDays()).toString() : r.getDueDate();
+        }
+        r.setOriginalDueDate(originalDueDate);
         borrowings.put(r.getRecordId(), r);
     }
 
@@ -182,6 +176,7 @@ public class LibraryService {
         r.setStatus(Reservation.statusFromString(p.length > 6 ? p[6] : "ACTIVE"));
         r.setExpiredPenalty(p.length > 7 ? parseIntSafe(p[7]) : 0);
         r.setPaidExpired(p.length > 8 && "true".equalsIgnoreCase(p[8]));
+        if (p.length > 9) r.setSettlementHistory(p[9]);
         reservations.put(r.getReservationId(), r);
     }
 
@@ -573,7 +568,8 @@ public class LibraryService {
         int daysOverdue = 0;
         for (BorrowingRecord r : borrowings.values()) {
             if (!r.getBookId().equals(b.getBookId())) continue;
-            if (r.getStatus() != BorrowingRecord.Status.ACTIVE) continue;
+            if (r.getStatus() != BorrowingRecord.Status.ACTIVE
+                    && r.getStatus() != BorrowingRecord.Status.PENDING_RETURN) continue;
             // Pick the soonest due date (the one most likely to free up next).
             if (expectedReturnDate.isEmpty() || r.getDueDate().compareTo(expectedReturnDate) < 0) {
                 expectedReturnDate = r.getDueDate();
@@ -631,6 +627,7 @@ public class LibraryService {
         rec.setBookId(bookId);
         rec.setBorrowDate(borrowDate);
         rec.setDueDate(dueDate);
+        rec.setOriginalDueDate(dueDate);
         rec.setExtended(false);
         rec.setReturnDate("");
         rec.setStatus(BorrowingRecord.Status.ACTIVE);
@@ -642,6 +639,10 @@ public class LibraryService {
         rec.setLostPenalty(0);
         rec.setLostDate("");
         rec.setPaidLost(false);
+        rec.setOverduePaid(false);
+        rec.setDamagePaid(false);
+        rec.setOtherPenalty(0);
+        rec.setOtherPaid(false);
         borrowings.put(recordId, rec);
 
         DigitalReceipt receipt = new DigitalReceipt(
@@ -672,7 +673,11 @@ public class LibraryService {
     }
 
     public synchronized Map<String, Object> returnBook(String studentId, String recordId,
-                                                       String damageCategory) {
+                                                       String ignoredDamageCategory) {
+        return requestReturn(studentId, recordId);
+    }
+
+    public synchronized Map<String, Object> requestReturn(String studentId, String recordId) {
         checkAndExpireReservations();
         Map<String, Object> res = new LinkedHashMap<>();
         BorrowingRecord rec = borrowings.get(recordId);
@@ -683,47 +688,82 @@ public class LibraryService {
         if (rec.getStatus() == BorrowingRecord.Status.RETURNED) {
             return error(res, "This book has already been returned.");
         }
-
-        String cat = damageCategory == null ? "" : damageCategory.trim().toLowerCase(Locale.ROOT);
-        if (cat.isEmpty()) cat = "none";
-        int damagePenalty;
-        try {
-            damagePenalty = penaltyPolicy.damageCharge(cat);
-        } catch (IllegalArgumentException ex) {
-            return error(res, ex.getMessage());
+        if (rec.getStatus() == BorrowingRecord.Status.LOST) {
+            return error(res, "This borrowing has been confirmed lost and cannot be returned through this action.");
         }
+        if (rec.getStatus() == BorrowingRecord.Status.PENDING_RETURN)
+            return error(res, "A return request is already pending librarian inspection.");
+        if (rec.getStatus() != BorrowingRecord.Status.ACTIVE)
+            return error(res, "Only active borrowings can be returned.");
 
-        // Final overdue penalty (computed on the server)
-        int overdueDays = penaltyPolicy.overdueDays(rec, LocalDate.now());
-        int overduePenalty = penaltyPolicy.overdueCharge(overdueDays);
-
-        rec.setReturnDate(todayIso());
-        rec.setStatus(BorrowingRecord.Status.RETURNED);
-        rec.setDamageCategory(cat);
-        rec.setDamagePenalty(damagePenalty);
-        rec.setOverduePenalty(overduePenalty);
-
-        refreshInventoryAndQueue();
-
-        // Update the receipt's status & return date (it is NOT deleted)
+        rec.setReturnRequestDate(todayIso());
+        rec.setStatus(BorrowingRecord.Status.PENDING_RETURN);
         DigitalReceipt d = receipts.get(rec.getReceiptNo());
-        if (d != null) {
-            d.setStatus(overdueDays > 0 ? "RETURNED-OVERDUE" : "RETURNED");
-            d.setReturnDate(todayIso());
-        }
+        if (d != null) d.setStatus("PENDING_RETURN");
 
+        // Keep the copy allocated until a librarian confirms physical receipt.
         persist();
         res.put("success", true);
         res.put("recordId", recordId);
-        res.put("returnDate", rec.getReturnDate());
-        res.put("damageCategory", cat);
-        res.put("damagePenalty", damagePenalty);
-        res.put("overdueDays", overdueDays);
-        res.put("overduePenalty", overduePenalty);
-        res.put("totalPenalty", damagePenalty + overduePenalty);
-        res.put("message", "Book returned. "
-                + (overdueDays > 0 ? "Overdue penalty applied. " : "")
-                + (damagePenalty > 0 ? "Damage penalty applied." : "No damage penalty."));
+        res.put("returnRequestDate", rec.getReturnRequestDate());
+        res.put("status", rec.getStatus().name());
+        res.put("message", "Return request submitted. The book will remain borrowed until the librarian inspects and confirms it.");
+        return res;
+    }
+
+    public synchronized Map<String, Object> confirmReturn(String recordId, String damageCategory,
+                                                          String otherPenaltyText, String reason,
+                                                          String staffName) {
+        Map<String, Object> res = new LinkedHashMap<>();
+        BorrowingRecord rec = borrowings.get(recordId);
+        if (rec == null) return error(res, "Borrowing record not found.");
+        if (rec.getStatus() != BorrowingRecord.Status.PENDING_RETURN)
+            return error(res, "This borrowing has no pending return request.");
+        String category = damageCategory == null ? "none" : damageCategory.trim().toLowerCase(Locale.ROOT);
+        int damage;
+        try { damage = penaltyPolicy.damageCharge(category); }
+        catch (IllegalArgumentException ex) { return error(res, ex.getMessage()); }
+        int other = 0;
+        if (otherPenaltyText != null && !otherPenaltyText.isBlank()) {
+            try { other = Integer.parseInt(otherPenaltyText.trim()); }
+            catch (NumberFormatException ex) { return error(res, "Other penalty amount must be a whole number of pesos."); }
+            if (other < 0) return error(res, "Other penalty amount cannot be negative.");
+        }
+        if (other > 0 && (reason == null || reason.isBlank()))
+            return error(res, "Enter a reason for the additional penalty.");
+        int overdueDays = penaltyPolicy.overdueDays(rec, LocalDate.now());
+        int overdue = penaltyPolicy.overdueCharge(overdueDays);
+        rec.setDamageCategory(category);
+        rec.setDamagePenalty(damage);
+        rec.setOverduePenalty(overdue);
+        rec.setOtherPenalty(other);
+        rec.setOtherPaid(other == 0);
+        rec.setDamagePaid(damage == 0);
+        rec.setOverduePaid(overdue == 0);
+        String penaltyReason = reason == null ? "" : reason.trim();
+        if (penaltyReason.isEmpty() && overdue + damage > 0) {
+            List<String> reasons = new ArrayList<>();
+            if (overdue > 0) reasons.add("late return");
+            if (damage > 0) reasons.add(category + " damage");
+            penaltyReason = String.join("; ", reasons);
+        }
+        rec.setPenaltyReason(penaltyReason);
+        rec.setReturnDate(todayIso());
+        boolean hasPenalty = overdue + damage + other > 0;
+        rec.setPenaltyAssessedDate(hasPenalty ? todayIso() : "");
+        rec.setDailyFeePaidThrough("");
+        rec.setStatus(BorrowingRecord.Status.RETURNED);
+        rec.recordSettlement("return confirmed; condition " + category, staffName, todayIso());
+        DigitalReceipt receipt = receipts.get(rec.getReceiptNo());
+        if (receipt != null) {
+            receipt.setStatus(hasPenalty ? "RETURNED-OVERDUE" : "RETURNED");
+            receipt.setReturnDate(rec.getReturnDate());
+        }
+        refreshInventoryAndQueue();
+        persist();
+        res.put("success", true);
+        res.put("message", hasPenalty ? "Return confirmed. Penalties have been recorded for librarian settlement." : "Return confirmed. No penalty incurred.");
+        res.put("totalPenalty", overdue + damage + other);
         return res;
     }
 
@@ -742,10 +782,11 @@ public class LibraryService {
             return error(res, "This borrowing has already been extended once. "
                     + "Further extensions are not allowed.");
         }
+        if (penaltyPolicy.overdueDays(rec, LocalDate.now()) > borrowingPolicy.extensionDays())
+            return error(res, "The extension window has passed. The book is more than 2 days overdue.");
         // Extend the current due date.
-        LocalDate cur = parseDate(rec.getDueDate());
-        if (cur == null) cur = LocalDate.now();
-        LocalDate newDue = cur.plusDays(borrowingPolicy.extensionDays());
+        LocalDate newDue = parseDate(rec.getBorrowDate()).plusDays(
+                borrowingPolicy.initialDays() + borrowingPolicy.extensionDays());
         rec.setDueDate(newDue.format(DateTimeFormatter.ISO_DATE));
         rec.setExtended(true);
 
@@ -918,6 +959,7 @@ public class LibraryService {
         rec.setBookId(r.getBookId());
         rec.setBorrowDate(borrowDate);
         rec.setDueDate(dueDate);
+        rec.setOriginalDueDate(dueDate);
         rec.setExtended(false);
         rec.setReturnDate("");
         rec.setStatus(BorrowingRecord.Status.ACTIVE);
@@ -987,7 +1029,8 @@ public class LibraryService {
         List<Map<String, Object>> out = new ArrayList<>();
         for (BorrowingRecord r : borrowings.values()) {
             if (!r.getStudentId().equals(studentId)) continue;
-            if (r.getStatus() != BorrowingRecord.Status.ACTIVE) continue;
+            if (r.getStatus() != BorrowingRecord.Status.ACTIVE
+                    && r.getStatus() != BorrowingRecord.Status.PENDING_RETURN) continue;
             out.add(recordToView(r));
         }
         return out;
@@ -1001,6 +1044,95 @@ public class LibraryService {
             out.add(reservationToView(r));
         }
         return out;
+    }
+
+    /** Returns library-wide operational data for the authenticated staff view. */
+    public synchronized Map<String, Object> getStaffOverview() {
+        checkAndExpireReservations();
+        List<Map<String, Object>> loanViews = new ArrayList<>();
+        int overdueCount = 0;
+        for (BorrowingRecord record : borrowings.values()) {
+            Map<String, Object> view = recordToView(record);
+            loanViews.add(view);
+            if (((Number) view.get("overdueDays")).intValue() > 0) overdueCount++;
+        }
+
+        List<Map<String, Object>> reservationViews = new ArrayList<>();
+        int waitingCount = 0;
+        int activeReservationCount = 0;
+        for (Reservation reservation : reservations.values()) {
+            Map<String, Object> view = reservationToView(reservation);
+            reservationViews.add(view);
+            if (reservation.getStatus() == Reservation.Status.WAITING) waitingCount++;
+            if (reservation.getStatus() == Reservation.Status.ACTIVE) activeReservationCount++;
+        }
+
+        Map<String, Object> overview = new LinkedHashMap<>();
+        overview.put("success", true);
+        overview.put("books", listBooks(null, null));
+        overview.put("borrowings", loanViews);
+        overview.put("pendingReturns", loanViews.stream()
+                .filter(v -> BorrowingRecord.Status.PENDING_RETURN.name().equals(v.get("status"))).toList());
+        overview.put("reservations", reservationViews);
+        overview.put("penalties", getStaffPenalties());
+        overview.put("metrics", Map.of(
+                "bookTitles", books.size(),
+                "activeBorrowings", countStatus(BorrowingRecord.Status.ACTIVE),
+                "overdueBorrowings", overdueCount,
+                "activeReservations", activeReservationCount,
+                "waitingReservations", waitingCount));
+        overview.put("pendingLostConfirmations", loanViews.stream().filter(v -> "ACTIVE".equals(v.get("status")) && ((Number)v.get("overdueDays")).intValue() >= 3).toList());
+        return overview;
+    }
+
+    private List<Map<String, Object>> getStaffPenalties() {
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (BorrowingRecord record : borrowings.values()) {
+            if (record.getStatus() == BorrowingRecord.Status.RETURNED
+                    || record.getStatus() == BorrowingRecord.Status.LOST)
+                addStaffPenalty(out, "overdue", record.getRecordId(), record.getStudentId(), record.getBookId(), record.getOverduePenalty(),
+                        record.getOverduePenalty() <= 0 || record.isOverduePaid(), record.getSettlementHistory());
+            addStaffPenalty(out, "damage", record.getRecordId(), record.getStudentId(), record.getBookId(), record.getDamagePenalty(),
+                    record.getDamagePenalty() <= 0 || record.isDamagePaid(), record.getSettlementHistory());
+            addStaffPenalty(out, "lost", record.getRecordId(), record.getStudentId(), record.getBookId(), record.getLostPenalty(),
+                    !record.isLost() || record.isPaidLost(), record.getSettlementHistory());
+            addStaffPenalty(out, "other", record.getRecordId(), record.getStudentId(), record.getBookId(), record.getOtherPenalty(),
+                    record.getOtherPenalty() <= 0 || record.isOtherPaid(), record.getSettlementHistory());
+            addStaffPenalty(out, "daily", record.getRecordId(), record.getStudentId(), record.getBookId(),
+                    record.currentDailyUnpaidFee(LocalDate.now()), false, record.getSettlementHistory());
+        }
+        for (Reservation reservation : reservations.values()) {
+            if (reservation.getStatus() != Reservation.Status.EXPIRED) continue;
+            addStaffPenalty(out, "expired", reservation.getReservationId(), reservation.getStudentId(), reservation.getBookId(),
+                    reservation.getExpiredPenalty(), reservation.isPaidExpired(), reservation.getSettlementHistory());
+        }
+        return out;
+    }
+
+    private void addStaffPenalty(List<Map<String, Object>> out, String type, String id, String studentId,
+                                 String bookId, int amount, boolean settled, String history) {
+        if (amount <= 0) return;
+        Book book = books.get(bookId);
+        Map<String, Object> item = new LinkedHashMap<>();
+        String reason = type;
+        BorrowingRecord borrowing = borrowings.get(id);
+        if ("overdue".equals(type)) reason = "Late return after " + (borrowing == null ? "the due date" : borrowing.getDueDate());
+        else if ("damage".equals(type) && borrowing != null) reason = "Book condition: " + borrowing.getDamageCategory();
+        else if ("other".equals(type) && borrowing != null && !borrowing.getPenaltyReason().isBlank()) reason = borrowing.getPenaltyReason();
+        else if ("daily".equals(type)) reason = "Unpaid penalty increases by PHP 5 per day";
+        else if ("lost".equals(type)) reason = "Book confirmed lost";
+        else if ("expired".equals(type)) reason = "Expired reservation";
+        item.put("type", type); item.put("relatedId", id); item.put("studentId", studentId);
+        item.put("bookTitle", book == null ? bookId : book.getTitle()); item.put("amount", amount);
+        item.put("reason", reason);
+        item.put("settled", settled); item.put("settlementHistory", history == null ? "" : history);
+        out.add(item);
+    }
+
+    private long countStatus(BorrowingRecord.Status status) {
+        return borrowings.values().stream().filter(record -> record.getStatus() == status
+                || (status == BorrowingRecord.Status.ACTIVE
+                    && record.getStatus() == BorrowingRecord.Status.PENDING_RETURN)).count();
     }
 
     public synchronized List<Map<String, Object>> getTransactionHistory(String studentId) {
@@ -1074,14 +1206,29 @@ public class LibraryService {
             p.put("lostPenalty", r.getLostPenalty());
             p.put("lostDate", r.getLostDate() == null ? "" : r.getLostDate());
             p.put("lostPaid", r.isPaidLost());
+            p.put("otherPenalty", r.getOtherPenalty());
+            p.put("otherPaid", r.isOtherPaid());
+            p.put("otherReason", r.getPenaltyReason());
+            p.put("dailyUnpaidFee", r.currentDailyUnpaidFee(today));
 
-            int total = overduePenalty + r.getDamagePenalty() + (r.isLost() ? r.getLostPenalty() : 0);
+            int total = overduePenalty + r.getDamagePenalty() + (r.isLost() ? r.getLostPenalty() : 0)
+                    + r.getOtherPenalty() + r.currentDailyUnpaidFee(today);
             p.put("totalPenalty", total);
-            // A penalty is "paid" only if there are no unpaid lost-book charges
-            // (overdue / damage penalties are settled implicitly when the book
-            // is returned; we never claim they are paid in cash).
-            p.put("paid", !r.isLost() || r.isPaidLost());
-            p.put("canPay", r.isLost() && !r.isPaidLost());
+            // Each charge remains outstanding until the librarian records its settlement.
+            boolean overdueSettled = overduePenalty <= 0 || r.isOverduePaid();
+            boolean damageSettled = r.getDamagePenalty() <= 0 || r.isDamagePaid();
+            boolean lostSettled = !r.isLost() || r.isPaidLost();
+            boolean otherSettled = r.getOtherPenalty() <= 0 || r.isOtherPaid();
+            p.put("overdueSettled", overdueSettled);
+            p.put("damageSettled", damageSettled);
+            p.put("lostSettled", lostSettled);
+            p.put("otherSettled", otherSettled);
+            p.put("settlementHistory", r.getSettlementHistory());
+            p.put("paid", overdueSettled && damageSettled && lostSettled && otherSettled
+                    && r.currentDailyUnpaidFee(today) == 0);
+            p.put("settlementStatus", total == 0 ? "No Penalty"
+                    : (Boolean.TRUE.equals(p.get("paid")) ? "Paid" : "Unpaid"));
+            p.put("canPay", false);
             out.add(p);
         }
         // Expired reservations appear as their own penalty entries.
@@ -1099,7 +1246,10 @@ public class LibraryService {
             p.put("expiredPenalty", r.getExpiredPenalty());
             p.put("totalPenalty", r.getExpiredPenalty());
             p.put("paid", r.isPaidExpired());
-            p.put("canPay", !r.isPaidExpired());
+            p.put("settlementStatus", r.isPaidExpired() ? "Paid" : "Unpaid");
+            p.put("penaltyReason", "Expired reservation");
+            p.put("canPay", false);
+            p.put("settlementHistory", r.getSettlementHistory());
             out.add(p);
         }
         return out;
@@ -1118,29 +1268,67 @@ public class LibraryService {
         v.put("bookAuthor", b == null ? "" : b.getAuthor());
         v.put("borrowDate", r.getBorrowDate());
         v.put("dueDate", r.getDueDate());
+        v.put("originalDueDate", r.getOriginalDueDate());
+        v.put("extendedDueDate", r.isExtended() ? r.getDueDate() : "");
         v.put("extended", r.isExtended());
         v.put("returnDate", r.getReturnDate());
+        v.put("returnRequestDate", r.getReturnRequestDate());
         v.put("status", r.getStatus().name());
         v.put("damageCategory", r.getDamageCategory());
+        v.put("penaltyReason", r.getPenaltyReason());
+        v.put("otherPenalty", r.getOtherPenalty());
+        v.put("otherPaid", r.isOtherPaid());
+        v.put("dailyUnpaidFee", r.currentDailyUnpaidFee(LocalDate.now()));
+        v.put("penaltyAssessedDate", r.getPenaltyAssessedDate());
+        List<String> penaltyTypes = new ArrayList<>();
+        int displayedOverdue = r.getStatus() == BorrowingRecord.Status.ACTIVE
+                || r.getStatus() == BorrowingRecord.Status.PENDING_RETURN
+                ? penaltyPolicy.overdueCharge(penaltyPolicy.overdueDays(r, LocalDate.now())) : r.getOverduePenalty();
+        if (displayedOverdue > 0) penaltyTypes.add("Overdue");
+        if (r.getDamagePenalty() > 0) penaltyTypes.add("Damaged");
+        if (r.isLost() && r.getLostPenalty() > 0) penaltyTypes.add("Lost book");
+        if (r.getOtherPenalty() > 0) penaltyTypes.add("Other");
+        if (r.currentDailyUnpaidFee(LocalDate.now()) > 0) penaltyTypes.add("Daily unpaid fee");
+        v.put("penaltyType", penaltyTypes.isEmpty() ? "None" : String.join(", ", penaltyTypes));
+        boolean allPenaltiesPaid = (!displayedOverdueIsAssessed(r) || r.isOverduePaid())
+                && (r.getDamagePenalty() <= 0 || r.isDamagePaid())
+                && (!r.isLost() || r.isPaidLost())
+                && (r.getOtherPenalty() <= 0 || r.isOtherPaid())
+                && r.currentDailyUnpaidFee(LocalDate.now()) == 0;
+        int assessedTotal = r.getOverduePenalty() + r.getDamagePenalty() + r.getLostPenalty()
+                + r.getOtherPenalty() + r.currentDailyUnpaidFee(LocalDate.now());
+        String paymentStatus = r.getStatus() == BorrowingRecord.Status.PENDING_RETURN ? "Pending Inspection"
+                : assessedTotal == 0 ? "No Penalty" : allPenaltiesPaid ? "Paid" : "Unpaid";
+        v.put("paymentStatus", paymentStatus);
         v.put("damagePenalty", r.getDamagePenalty());
         v.put("receiptNo", r.getReceiptNo());
         v.put("lost", r.isLost());
         v.put("lostPenalty", r.getLostPenalty());
         v.put("lostDate", r.getLostDate() == null ? "" : r.getLostDate());
         v.put("lostPaid", r.isPaidLost());
+        v.put("overduePaid", r.isOverduePaid());
+        v.put("damagePaid", r.isDamagePaid());
+        v.put("settlementHistory", r.getSettlementHistory());
 
         // Live overdue flag for active records
-        if (r.getStatus() == BorrowingRecord.Status.ACTIVE) {
+        if (r.getStatus() == BorrowingRecord.Status.ACTIVE
+                || r.getStatus() == BorrowingRecord.Status.PENDING_RETURN) {
             int od = penaltyPolicy.overdueDays(r, LocalDate.now());
             v.put("overdueDays", od);
             v.put("overduePenalty", penaltyPolicy.overdueCharge(od));
-            v.put("computedStatus", od > 0 ? "OVERDUE" : "ACTIVE");
+            v.put("computedStatus", r.getStatus() == BorrowingRecord.Status.PENDING_RETURN
+                    ? "PENDING_RETURN" : (od > 0 ? "OVERDUE" : "ACTIVE"));
         } else {
             v.put("overdueDays", penaltyPolicy.overdueDays(r, LocalDate.now()));
             v.put("overduePenalty", r.getOverduePenalty());
             v.put("computedStatus", r.getStatus().name());
         }
         return v;
+    }
+
+    private boolean displayedOverdueIsAssessed(BorrowingRecord record) {
+        return record.getStatus() == BorrowingRecord.Status.RETURNED
+                || record.getStatus() == BorrowingRecord.Status.LOST;
     }
 
     private Map<String, Object> reservationToView(Reservation r) {
@@ -1157,6 +1345,7 @@ public class LibraryService {
         if (r.getStatus() == Reservation.Status.WAITING) v.put("queuePosition", queuePosition(r));
         v.put("expiredPenalty", r.getExpiredPenalty());
         v.put("expiredPaid", r.isPaidExpired());
+        v.put("settlementHistory", r.getSettlementHistory());
         return v;
     }
 
@@ -1243,37 +1432,92 @@ public class LibraryService {
         if (rec.getStatus() == BorrowingRecord.Status.RETURNED) {
             return error(res, "This book has already been returned.");
         }
+        if (rec.getStatus() == BorrowingRecord.Status.LOST) {
+            return error(res, "This borrowing has been confirmed lost and cannot be returned through this action.");
+        }
         if (rec.isLost()) {
             return error(res, "This book has already been reported as lost.");
         }
-        int lostPenalty = penaltyPolicy.lostBookCharge();
-        rec.setLost(true);
-        rec.setLostPenalty(lostPenalty);
-        rec.setLostDate(todayIso());
-        rec.setReturnDate("");
-        rec.setStatus(BorrowingRecord.Status.LOST);
+        return error(res, "Students cannot report books as lost. The system flags overdue books for librarian review.");
+    }
 
-        // The lost copy is removed from the library's inventory.
+    public synchronized Map<String, Object> confirmLost(String recordId, String staffName) {
+        Map<String, Object> res = new LinkedHashMap<>();
+        BorrowingRecord rec = borrowings.get(recordId);
+        if (rec == null) return error(res, "Borrowing record not found.");
+        if (rec.getStatus() != BorrowingRecord.Status.ACTIVE) return error(res, "This borrowing is no longer active.");
+        int days = penaltyPolicy.overdueDays(rec, LocalDate.now());
+        if (days < 3) return error(res, "A book can be confirmed lost after it is at least 3 days overdue.");
+        int lostPenalty = penaltyPolicy.lostBookCharge();
+        rec.setOverduePenalty(penaltyPolicy.overdueCharge(days));
+        rec.setOverduePaid(false);
+        rec.setLost(true); rec.setLostPenalty(lostPenalty); rec.setLostDate(todayIso());
+        rec.setPenaltyAssessedDate(todayIso());
+        rec.setReturnDate(""); rec.setStatus(BorrowingRecord.Status.LOST);
+        rec.recordSettlement("lost-book status confirmed", staffName, todayIso());
         Book b = books.get(rec.getBookId());
         if (b != null) {
+            b.setAvailableCopies(Math.min(b.getAvailableCopies(), Math.max(0, b.getTotalCopies() - 1)));
             b.setTotalCopies(Math.max(0, b.getTotalCopies() - 1));
         }
-        refreshInventoryAndQueue();
-        // Update the receipt status to LOST.
         DigitalReceipt d = receipts.get(rec.getReceiptNo());
-        if (d != null) {
-            d.setStatus("LOST");
-            d.setReturnDate("");
+        if (d != null) { d.setStatus("LOST"); d.setReturnDate(""); }
+        refreshInventoryAndQueue(); persist();
+        res.put("success", true); res.put("message", "Lost book confirmed and penalty applied.");
+        return res;
+    }
+
+    public synchronized Map<String, Object> confirmPenaltySettlement(String type, String relatedId, String staffName) {
+        Map<String, Object> res = new LinkedHashMap<>();
+        String kind = type == null ? "" : type.trim().toLowerCase(Locale.ROOT);
+        String date = todayIso();
+        if ("expired".equals(kind)) {
+            Reservation reservation = reservations.get(relatedId);
+            if (reservation == null || reservation.getStatus() != Reservation.Status.EXPIRED)
+                return error(res, "Expired reservation penalty not found.");
+            if (reservation.isPaidExpired()) return error(res, "This penalty is already settled.");
+            reservation.setPaidExpired(true);
+            reservation.recordSettlement(staffName, date);
+        } else {
+            BorrowingRecord rec = borrowings.get(relatedId);
+            if (rec == null) return error(res, "Borrowing record not found.");
+            switch (kind) {
+                case "overdue" -> {
+                    if (rec.getStatus() == BorrowingRecord.Status.ACTIVE
+                            || rec.getStatus() == BorrowingRecord.Status.PENDING_RETURN)
+                        return error(res, "The book must be returned or confirmed lost before settling its final overdue penalty.");
+                    if (rec.isOverduePaid()) return error(res, "This penalty is already settled.");
+                    if (rec.getOverduePenalty() <= 0) return error(res, "This record has no overdue penalty.");
+                    rec.freezeDailyFee(LocalDate.now()); rec.setOverduePaid(true);
+                }
+                case "damage" -> {
+                    if (rec.isDamagePaid()) return error(res, "This penalty is already settled.");
+                    if (rec.getDamagePenalty() <= 0) return error(res, "This record has no damage penalty.");
+                    rec.freezeDailyFee(LocalDate.now()); rec.setDamagePaid(true);
+                }
+                case "other" -> {
+                    if (rec.isOtherPaid()) return error(res, "This penalty is already settled.");
+                    if (rec.getOtherPenalty() <= 0) return error(res, "This record has no other penalty.");
+                    rec.freezeDailyFee(LocalDate.now()); rec.setOtherPaid(true);
+                }
+                case "daily" -> {
+                    if (rec.currentDailyUnpaidFee(LocalDate.now()) <= 0)
+                        return error(res, "There is no daily unpaid fee to settle.");
+                    rec.setDailyFeeBalance(0);
+                    rec.setDailyFeePaidThrough(date);
+                }
+                case "lost" -> {
+                    if (!rec.isLost() || rec.getLostPenalty() <= 0) return error(res, "This record has no lost-book penalty.");
+                    if (rec.isPaidLost()) return error(res, "This penalty is already settled.");
+                    rec.freezeDailyFee(LocalDate.now());
+                    rec.setPaidLost(true);
+                }
+                default -> { return error(res, "Unknown penalty type."); }
+            }
+            rec.recordSettlement(kind, staffName, date);
         }
         persist();
-
-        res.put("success", true);
-        res.put("recordId", recordId);
-        res.put("lostPenalty", lostPenalty);
-        res.put("lostDate", rec.getLostDate());
-        res.put("message", "Book reported as lost. A penalty of \u20B1" + lostPenalty
-                + " has been applied to your account. You must settle this penalty "
-                + "before you can borrow or reserve another book.");
+        res.put("success", true); res.put("message", "Penalty settlement confirmed by librarian.");
         return res;
     }
 
@@ -1284,28 +1528,15 @@ public class LibraryService {
      */
     public synchronized Map<String, Object> payPenalty(String studentId, String type,
                                                        String relatedId) {
-        checkAndExpireReservations();
         Map<String, Object> res = new LinkedHashMap<>();
-        String key = type == null ? "" : type.trim().toLowerCase(Locale.ROOT);
-        PenaltyLookup lookup = penaltyLookups.get(key);
-        if (lookup == null) {
-            return error(res, "Unknown penalty type. Use 'lost' or 'expired'.");
-        }
-        PayablePenalty penalty = lookup.find.apply(relatedId);
-        if (penalty == null) return error(res, lookup.missingMessage);
-
-        Map<String, Object> result = penalty.settle(studentId);
-        if (Boolean.TRUE.equals(result.get("success"))) {
-            refreshInventoryAndQueue();
-            persist();
-        }
-        return result;
+        return error(res, "Only a librarian can confirm penalty settlement.");
     }
 
     private boolean refreshInventoryAndQueue() {
         Map<String, Integer> allocated = new HashMap<>();
         for (BorrowingRecord record : borrowings.values()) {
-            if (record.getStatus() == BorrowingRecord.Status.ACTIVE) {
+            if (record.getStatus() == BorrowingRecord.Status.ACTIVE
+                    || record.getStatus() == BorrowingRecord.Status.PENDING_RETURN) {
                 allocated.merge(record.getBookId(), 1, Integer::sum);
             }
         }
@@ -1341,7 +1572,8 @@ public class LibraryService {
             int holds = held.getOrDefault(book.getBookId(), 0);
             int available = Math.max(0, book.getTotalCopies()
                     - allocated.getOrDefault(book.getBookId(), 0) - holds);
-            Book.Status status = available > 0 ? Book.Status.AVAILABLE
+            Book.Status status = book.getTotalCopies() == 0 ? Book.Status.LOST
+                    : available > 0 ? Book.Status.AVAILABLE
                     : holds > 0 ? Book.Status.RESERVED : Book.Status.BORROWED;
             if (book.getAvailableCopies() != available || book.getStatus() != status) {
                 book.setAvailableCopies(available);
@@ -1366,7 +1598,8 @@ public class LibraryService {
         long n = 0;
         for (BorrowingRecord r : borrowings.values()) {
             if (r.getStudentId().equals(studentId)
-                    && r.getStatus() == BorrowingRecord.Status.ACTIVE) n++;
+                    && (r.getStatus() == BorrowingRecord.Status.ACTIVE
+                        || r.getStatus() == BorrowingRecord.Status.PENDING_RETURN)) n++;
         }
         return n;
     }

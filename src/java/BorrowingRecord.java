@@ -1,5 +1,5 @@
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 
 /**
  * BorrowingRecord.java
@@ -11,30 +11,42 @@ import java.util.Map;
  *   - Enumerated status to avoid invalid state strings.
  *   - Behavioural helper (isOverdue) that belongs to the entity itself.
  */
-public class BorrowingRecord extends LibraryEntity implements PayablePenalty {
+public class BorrowingRecord extends LibraryEntity {
 
     public enum Status {
         ACTIVE,    // Currently borrowed, not yet returned
+        PENDING_RETURN, // Student requested return; librarian inspection is pending
         RETURNED,  // Returned to the library
         OVERDUE,   // Active and past the due date (computed view of ACTIVE)
-        LOST       // Borrower reported the book as lost; carries a P1000 penalty
+        LOST       // Librarian confirmed the book as lost; carries a P1000 penalty
     }
 
     private String studentId;      // Owning student
     private String bookId;        // Borrowed book
     private String borrowDate;    // ISO date borrowed
     private String dueDate;       // ISO date due back
+    private String originalDueDate;
     private boolean extended;     // Has the record been extended once already?
     private String returnDate;    // ISO date returned (null/empty if not returned)
+    private String returnRequestDate;
     private Status status;        // ACTIVE or RETURNED
     private String damageCategory;// "none" | "minor" | "moderate" | "severe"
     private int damagePenalty;    // Peso amount charged for damage (0 if none)
     private int overduePenalty;   // Final overdue penalty at return time (0 if none)
     private String receiptNo;     // Receipt number associated with this record
-    private boolean lost;         // True if the borrower reported this book as lost
+    private boolean lost;         // True if a librarian confirmed this book as lost
     private int lostPenalty;      // Peso amount charged when the book is lost (0 if not lost)
     private String lostDate;      // ISO date the book was reported lost
     private boolean paidLost;     // True if the lost-book penalty has been settled
+    private boolean overduePaid;
+    private boolean damagePaid;
+    private String settlementHistory = "";
+    private String penaltyReason = "";
+    private int otherPenalty;
+    private boolean otherPaid;
+    private String penaltyAssessedDate = "";
+    private String dailyFeePaidThrough = "";
+    private int dailyFeeBalance;
 
     public BorrowingRecord() {
     }
@@ -84,6 +96,8 @@ public class BorrowingRecord extends LibraryEntity implements PayablePenalty {
         Validation.requireOrderedDates(borrowDate, date, "Due date cannot be before borrow date.");
         this.dueDate = date;
     }
+    public String getOriginalDueDate() { return originalDueDate == null || originalDueDate.isEmpty() ? dueDate : originalDueDate; }
+    public void setOriginalDueDate(String value) { originalDueDate = Validation.optionalDate(value, "Original due date"); }
 
     public boolean isExtended() {
         return extended;
@@ -112,6 +126,9 @@ public class BorrowingRecord extends LibraryEntity implements PayablePenalty {
         this.returnDate = date;
     }
 
+    public String getReturnRequestDate() { return returnRequestDate == null ? "" : returnRequestDate; }
+    public void setReturnRequestDate(String value) { returnRequestDate = Validation.optionalDate(value, "Return request date"); }
+
     public Status getStatus() {
         return status;
     }
@@ -120,6 +137,9 @@ public class BorrowingRecord extends LibraryEntity implements PayablePenalty {
         Status value = Validation.requireValue(status, "Borrowing status");
         if ((this.status == Status.RETURNED || this.status == Status.LOST) && value != this.status) {
             throw new IllegalArgumentException("A completed borrowing cannot be reopened or changed.");
+        }
+        if (this.status == Status.PENDING_RETURN && value != Status.PENDING_RETURN && value != Status.RETURNED) {
+            throw new IllegalArgumentException("A pending return can only be confirmed as returned.");
         }
         if (value == Status.LOST && !lost) {
             throw new IllegalArgumentException("Set the lost flag before marking a borrowing as lost.");
@@ -222,11 +242,54 @@ public class BorrowingRecord extends LibraryEntity implements PayablePenalty {
         return paidLost;
     }
 
+    public boolean isOverduePaid() { return overduePaid; }
+    public void setOverduePaid(boolean value) { overduePaid = value; }
+    public boolean isDamagePaid() { return damagePaid; }
+    public void setDamagePaid(boolean value) { damagePaid = value; }
+    public String getSettlementHistory() { return settlementHistory; }
+    public void recordSettlement(String type, String staffName, String date) {
+        String entry = type + " confirmed by " + staffName + " on " + date;
+        settlementHistory = settlementHistory.isEmpty() ? entry : settlementHistory + "; " + entry;
+    }
+    public void recordSettlementHistory(String history) { settlementHistory = history == null ? "" : history; }
+    public String getPenaltyReason() { return penaltyReason == null ? "" : penaltyReason; }
+    public void setPenaltyReason(String value) { penaltyReason = value == null ? "" : value.trim(); }
+    public int getOtherPenalty() { return otherPenalty; }
+    public void setOtherPenalty(int value) { otherPenalty = Validation.requireNonNegative(value, "Other penalty"); }
+    public boolean isOtherPaid() { return otherPaid; }
+    public void setOtherPaid(boolean value) { otherPaid = value; }
+    public String getPenaltyAssessedDate() { return penaltyAssessedDate == null ? "" : penaltyAssessedDate; }
+    public void setPenaltyAssessedDate(String value) { penaltyAssessedDate = Validation.optionalDate(value, "Penalty assessed date"); }
+    public String getDailyFeePaidThrough() { return dailyFeePaidThrough == null ? "" : dailyFeePaidThrough; }
+    public void setDailyFeePaidThrough(String value) { dailyFeePaidThrough = Validation.optionalDate(value, "Daily fee settlement date"); }
+    public int getDailyFeeBalance() { return dailyFeeBalance; }
+    public void setDailyFeeBalance(int value) { dailyFeeBalance = Validation.requireNonNegative(value, "Daily unpaid fee balance"); }
+    public boolean hasOutstandingBasePenalty() {
+        return (overduePenalty > 0 && !overduePaid) || (damagePenalty > 0 && !damagePaid)
+                || (lostPenalty > 0 && !paidLost) || (otherPenalty > 0 && !otherPaid);
+    }
+    public int currentDailyUnpaidFee(LocalDate today) {
+        if (!hasOutstandingBasePenalty() && dailyFeeBalance == 0) return 0;
+        String base = getPenaltyAssessedDate().isEmpty() ? getLostDate() : getPenaltyAssessedDate();
+        if (base.isEmpty()) return 0;
+        LocalDate start = LocalDate.parse(base);
+        if (!getDailyFeePaidThrough().isEmpty()) {
+            LocalDate paidThrough = LocalDate.parse(getDailyFeePaidThrough());
+            if (paidThrough.isAfter(start)) start = paidThrough;
+        }
+        return dailyFeeBalance + (int) Math.max(0, ChronoUnit.DAYS.between(start, today) * 5);
+    }
+
     public void setPaidLost(boolean paidLost) {
         if (this.paidLost && !paidLost) {
             throw new IllegalArgumentException("A settled lost-book penalty cannot be unpaid.");
         }
         this.paidLost = paidLost;
+    }
+
+    public void freezeDailyFee(LocalDate today) {
+        dailyFeeBalance = currentDailyUnpaidFee(today);
+        setDailyFeePaidThrough(today.toString());
     }
 
     @Override
@@ -248,22 +311,18 @@ public class BorrowingRecord extends LibraryEntity implements PayablePenalty {
           .append('|').append(getLostPenalty())
           .append('|').append(FileStorage.escape(getLostDate()))
           .append('|').append(isPaidLost())
+          .append("|false") // Reserved legacy column for retired student lost reports
+          .append('|').append(isOverduePaid())
+          .append('|').append(isDamagePaid())
+          .append('|').append(FileStorage.escape(getSettlementHistory()))
+          .append('|').append(FileStorage.escape(getReturnRequestDate()))
+          .append('|').append(FileStorage.escape(getPenaltyReason()))
+          .append('|').append(getOtherPenalty())
+          .append('|').append(isOtherPaid())
+          .append('|').append(FileStorage.escape(getPenaltyAssessedDate()))
+          .append('|').append(FileStorage.escape(getDailyFeePaidThrough()))
+          .append('|').append(getDailyFeeBalance())
+          .append('|').append(FileStorage.escape(getOriginalDueDate()))
           .append('\n');
-    }
-
-    @Override
-    public Map<String, Object> settle(String studentId) {
-        Map<String, Object> res = new LinkedHashMap<>();
-        if (!getStudentId().equals(studentId)) {
-            return PayablePenalty.error("This penalty does not belong to your account.");
-        }
-        if (!isLost()) return PayablePenalty.error("This borrowing record has no lost-book penalty.");
-        if (isPaidLost()) return PayablePenalty.error("This lost-book penalty has already been paid.");
-        setPaidLost(true);
-        res.put("success", true);
-        res.put("type", "lost");
-        res.put("amount", getLostPenalty());
-        res.put("message", "Lost-book penalty of \u20B1" + getLostPenalty() + " settled.");
-        return res;
     }
 }

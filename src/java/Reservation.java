@@ -1,5 +1,3 @@
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 /**
  * Reservation.java
@@ -11,7 +9,7 @@ import java.util.Map;
  *   - Enumerated status (ACTIVE / CANCELED / COMPLETED).
  *   - Behavioural helper (isActive) used by the service layer.
  */
-public class Reservation extends LibraryEntity implements PayablePenalty {
+public class Reservation extends LibraryEntity {
 
     public enum Status {
         WAITING,    // Queued until a copy can be held
@@ -28,6 +26,7 @@ public class Reservation extends LibraryEntity implements PayablePenalty {
     private Status status;
     private int expiredPenalty;  // Peso penalty if the reservation expired without action
     private boolean paidExpired; // True if the expiry penalty has been settled
+    private String settlementHistory = "";
 
     public Reservation() {
     }
@@ -133,6 +132,11 @@ public class Reservation extends LibraryEntity implements PayablePenalty {
         }
         this.paidExpired = paidExpired;
     }
+    public String getSettlementHistory() { return settlementHistory; }
+    public void recordSettlement(String staffName, String date) {
+        settlementHistory = "expired-reservation confirmed by " + staffName + " on " + date;
+    }
+    public void setSettlementHistory(String history) { settlementHistory = history == null ? "" : history; }
 
     public static Status statusFromString(String s) {
         if (s == null || s.trim().isEmpty()) {
@@ -160,25 +164,7 @@ public class Reservation extends LibraryEntity implements PayablePenalty {
           .append('|').append(getStatus().name())
           .append('|').append(getExpiredPenalty())
           .append('|').append(isPaidExpired())
+          .append('|').append(FileStorage.escape(getSettlementHistory()))
           .append('\n');
-    }
-
-    @Override
-    public Map<String, Object> settle(String studentId) {
-        Map<String, Object> res = new LinkedHashMap<>();
-        if (!getStudentId().equals(studentId)) {
-            return PayablePenalty.error("This penalty does not belong to your account.");
-        }
-        if (getStatus() != Reservation.Status.EXPIRED) {
-            return PayablePenalty.error("This reservation has no expiry penalty.");
-        }
-        if (isPaidExpired()) return PayablePenalty.error("This expiry penalty has already been paid.");
-        setPaidExpired(true);
-        res.put("success", true);
-        res.put("type", "expired");
-        res.put("amount", getExpiredPenalty());
-        res.put("message", "Expired-reservation penalty of \u20B1"
-                + getExpiredPenalty() + " settled.");
-        return res;
     }
 }

@@ -130,7 +130,7 @@ public class DigitalReceipt extends LibraryEntity {
 
     public void setStatus(String status) {
         String value = Validation.requireText(status, "Receipt status").toUpperCase();
-        if (!value.matches("ACTIVE|RETURNED|RETURNED-OVERDUE|LOST")) {
+        if (!value.matches("ACTIVE|PENDING_RETURN|RETURNED|RETURNED-OVERDUE|LOST")) {
             throw new IllegalArgumentException("Invalid receipt status: " + status);
         }
         this.status = value;

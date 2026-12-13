@@ -67,9 +67,8 @@ public class LibraryConsole {
             System.out.println("7. View/cancel reservations or pick up a held book");
             System.out.println("8. View receipts");
             System.out.println("9. View transaction history");
-            System.out.println("10. View/pay penalties");
+            System.out.println("10. View penalties");
             System.out.println("11. View my profile");
-            System.out.println("12. Report a book as lost");
             System.out.println("0. Exit");
             String choice = prompt("Choose an option: ");
             switch (choice) {
@@ -84,7 +83,6 @@ public class LibraryConsole {
                 case "9": showRows("Transaction history", service.getTransactionHistory(studentId)); break;
                 case "10": penalties(); break;
                 case "11": showResult(service.getProfile(studentId)); break;
-                case "12": reportLost(); break;
                 case "0": running = false; break;
                 default: System.out.println("Invalid option.");
             }
@@ -146,18 +144,7 @@ public class LibraryConsole {
     private void penalties() {
         List<Map<String, Object>> rows = service.getPenalties(studentId);
         showRows("Penalties", rows);
-        String type = prompt("Payment type (lost, expired; blank=back): ").toLowerCase();
-        if ("lost".equals(type)) {
-            showResult(service.payPenalty(studentId, type, prompt("Borrowing record ID: ")));
-        } else if ("expired".equals(type)) {
-            showResult(service.payPenalty(studentId, type, prompt("Reservation ID: ")));
-        }
-    }
-
-    private void reportLost() {
-        showRows("Active loans", service.getBorrowedBooks(studentId));
-        showResult(service.markBookAsLost(studentId,
-                prompt("Borrowing record ID to report as lost: ")));
+        System.out.println("Settlement status is verified and updated by the librarian.");
     }
 
     private static void showRows(String title, List<Map<String, Object>> rows) {

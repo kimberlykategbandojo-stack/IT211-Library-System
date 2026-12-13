@@ -386,7 +386,7 @@
       <h3>2. Borrowing Limits and Period</h3>
       <ul>
         <li>Each student may hold a maximum of two (2) active borrowings at any time.</li>
-        <li>A student may not borrow a new book while they already have any unreturned book. Because this rule applies to every unreturned book, in practice a student can only have one active borrowing at a time. The maximum of two books is retained as an absolute ceiling.</li>
+        <li>A student may have up to two active borrowings. Borrowing is blocked while the student has an unreturned overdue book or an unpaid lost-book or expired-reservation penalty. A book that has not passed its due date does not by itself block another borrowing.</li>
         <li>The initial borrowing period is three (3) days, starting from the date the book is borrowed.</li>
         <li>Each borrowing record may be extended exactly once, for an additional two (2) days. A second extension is not permitted under any circumstances.</li>
         <li>A book that is currently Borrowed or Reserved cannot be borrowed by another student until it is returned or the reservation is canceled.</li>
@@ -414,8 +414,8 @@
         <li>An overdue penalty of <strong>PHP 20.00 (&#8369;20) per completed overdue day</strong> is charged to your account.</li>
         <li>For example, a book that is one full day overdue incurs a penalty of &#8369;20; a book five full days overdue incurs &#8369;100.</li>
         <li>Overdue penalties are calculated by the system based on the recorded due date and the current date. Penalties submitted by the browser are never trusted.</li>
-        <li>A student who has not returned an overdue book cannot borrow or reserve another book until the overdue book is returned and the penalty is settled.</li>
-        <li>Penalties are recorded as unpaid until a payment feature is implemented. The system will never claim a penalty has been paid.</li>
+        <li>A student who has not returned an overdue book cannot borrow or reserve another book until the book is returned. Returning the book clears this borrowing block; the overdue charge remains in the student's penalty history.</li>
+        <li>Unpaid lost-book and expired-reservation penalties continue to block borrowing and reservations until settled through the system's simulated payment flow. No real payment is processed.</li>
       </ul>
 
       <h3>6. Damage Penalties</h3>

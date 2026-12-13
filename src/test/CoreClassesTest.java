@@ -1,6 +1,7 @@
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
 /** Dependency-free tests for the library's core classes and validation. */
 public class CoreClassesTest {
@@ -16,6 +17,7 @@ public class CoreClassesTest {
         testDigitalReceipt();
         testFileStorage();
         testLibraryServiceFlow();
+        testAgreedPolicyDurations();
         testReservationQueue();
         testQueueCapacityEdgeCases();
         testDamageAssessmentVariants();
@@ -124,6 +126,32 @@ public class CoreClassesTest {
         @SuppressWarnings("unchecked")
         Map<String, Object> receipt = (Map<String, Object>) receiptResult.get("receipt");
         assertEquals("1984", receipt.get("bookTitle"));
+    }
+
+    private static void testAgreedPolicyDurations() {
+        MemoryStorage storage = new MemoryStorage();
+        LibraryService service = new LibraryService(storage,
+                new TermsCompliantBorrowingPolicy(), new StandardReservationPolicy(),
+                new StandardPenaltyPolicy(), new StandardRegistrationPolicy());
+        String studentId = "20261234";
+        assertEquals(true, service.registerStudent(studentId, "Ruth Gonzales",
+                "09123456789", true).get("success"));
+
+        Map<String, Object> borrowed = service.borrowBook(studentId, "B001");
+        assertEquals(true, borrowed.get("success"));
+        LocalDate borrowDate = LocalDate.parse((String) borrowed.get("borrowDate"));
+        String recordId = (String) borrowed.get("recordId");
+        assertEquals(borrowDate.plusDays(3).toString(), borrowed.get("dueDate"));
+
+        Map<String, Object> extended = service.extendBorrowing(studentId, recordId);
+        assertEquals(true, extended.get("success"));
+        assertEquals(borrowDate.plusDays(5).toString(), extended.get("newDueDate"));
+        assertEquals(false, service.extendBorrowing(studentId, recordId).get("success"));
+
+        Map<String, Object> reservation = service.createReservation(studentId, "B002");
+        assertEquals(true, reservation.get("success"));
+        LocalDate reserveDate = LocalDate.parse((String) reservation.get("reserveDate"));
+        assertEquals(reserveDate.plusDays(7).toString(), reservation.get("expiryDate"));
     }
 
     private static void testDamageAssessmentVariants() {
@@ -385,6 +413,39 @@ public class CoreClassesTest {
         @Override
         public synchronized void saveAll(StringBuilder content) {
             lines = List.of(content.toString().split("\\R", -1));
+        }
+    }
+
+    /** Test-only injectable policy type using the existing agreed loan rules. */
+    private static final class TermsCompliantBorrowingPolicy implements BorrowingPolicy {
+        private final BorrowingPolicy standard = new StandardBorrowingPolicy();
+
+        @Override
+        public int maxActiveBorrowings() {
+            return standard.maxActiveBorrowings();
+        }
+
+        @Override
+        public int initialDays() {
+            return standard.initialDays();
+        }
+
+        @Override
+        public int extensionDays() {
+            return standard.extensionDays();
+        }
+
+        @Override
+        public boolean canExtend(BorrowingRecord record) {
+            return standard.canExtend(record);
+        }
+
+        @Override
+        public String blockedReason(String studentId, Iterable<BorrowingRecord> borrowings,
+                                    Iterable<Reservation> reservations, Function<String, String> bookTitle,
+                                    PenaltyPolicy penalties, LocalDate today) {
+            return standard.blockedReason(studentId, borrowings, reservations,
+                    bookTitle, penalties, today);
         }
     }
 }

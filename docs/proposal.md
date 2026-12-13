@@ -2,142 +2,131 @@
 
 ## 1. Project Overview
 
-The Online Library System is a locally hosted web application for managing common student library tasks. Students can create an account, sign in, search the catalog, borrow or reserve books, and review their library activity. The application uses a Java server, a browser-based interface, and a local text file to save its data.
+The Online Library System is a local library application with a Java HTTP server, a browser-based student site, a librarian dashboard, a console interface, and a plain-text data file. Students can register, browse the catalog, borrow or reserve books, request returns, extend eligible loans, and review receipts, history, profiles, and penalties. Librarians inspect returns, review lost-book reports, and settle recorded penalties.
 
+The application is a classroom demonstration. It is not intended for public deployment or real sensitive student records.
 
 ## 2. Problem Statement
 
-Keeping track of books, student borrowing, due dates, reservations, and penalties can take time when these tasks are handled manually. Paper records can be difficult to search and update, and students may not have one place to check their current borrowings or transaction history. This project addresses these issues with a simple catalog and a central application that records library activity.
+Manual tracking of catalog copies, student borrowing, due dates, reservations, returns, and penalties can be difficult to search and keep consistent. This project provides a single local application that records these activities and applies the same transaction rules across its web and console interfaces.
 
+## 3. Proposed Solution
 
-## 3. Proposed Solutions
+The Java `LibraryServer` serves the browser interface and exposes HTTP endpoints. `LibraryService` coordinates domain objects and applies injectable borrowing, reservation, penalty, and registration policies. `FileStorage` reads and writes persistent records in `data/library-data.txt`. The `LibraryConsole` offers a separate text interface that uses the same service and data file.
 
-The project provides a web interface connected to a Java service that manages catalog and student transactions. The service applies the borrowing and reservation rules, calculates penalties, and stores changes in `data/library-data.txt`. Students can use the interface to search for books and manage their own borrowing activity. The application runs locally and does not require a separate database server or third-party Java libraries.
+## 4. Objectives
 
-
-## 4. Project Objectives
-
-- Build a working library web application using Java, HTML, CSS, and JavaScript.
-- Let students register and sign in using an eight-digit Student ID.
-- Provide a searchable catalog with book details and availability.
-- Apply the system's borrowing, reservation, return, extension, and penalty rules consistently.
-- Save student and transaction data locally so it remains available after the server restarts.
-- Demonstrate object-oriented programming through separate classes with clear responsibilities.
-
+- Provide a searchable catalog and student account workflow.
+- Support borrowing, reservation and waitlists, return inspection, extensions, receipts, history, and penalty review.
+- Provide librarian actions for confirming returns, deciding lost-book reports, and settling penalties.
+- Persist catalog and transaction data across server restarts.
+- Demonstrate object-oriented design through domain models, policy interfaces, and focused application layers.
 
 ## 5. Intended Users
 
-- **Students:** register, sign in, find books, borrow or reserve them, and view account activity.
-- **Library staff or project demonstrators:** review the catalog and demonstrate how transactions and library rules work.
-- **Project evaluators:** examine the application as a classroom demonstration of Java, web development, and object-oriented design.
+- **Students:** register, sign in, search for books, manage borrowings and reservations, and review account activity.
+- **Librarians or demonstrators:** review library-wide activity and process return, lost-book, and penalty workflows.
+- **Project evaluators:** review the application as a Java and web-development classroom project.
 
-The current application is a local classroom demonstration. It is not designed for public internet access or production library operations.
+## 6. Implemented Features
 
+- Registration with an eight-digit Student ID, full name, phone number, and agreement to the terms.
+- Student sign-in and sign-out using Student ID.
+- Catalog search by title, author, or category, with copy availability.
+- Three-day standard loans with one two-day extension when eligible.
+- Up to two active borrowings and two pending reservation requests per student under the standard policies.
+- Holds with a seven-day pickup window and a waitlist when no copy is available. The queue skips a currently blocked student while retaining their position.
+- Student return requests followed by librarian inspection and confirmation.
+- Borrowing receipts, transaction history, profiles, and penalty details.
+- Penalty records for overdue loans, damaged books, lost books, and expired reservations. The standard overdue rate is PHP 20 per day; standard fixed charges are supplied by `StandardPenaltyPolicy` and damage assessments.
+- Librarian dashboard for inventory, reservations, pending return inspections, lost-book reports, and penalty settlement.
+- Responsive student and staff web interfaces plus a console workflow.
+- Local persistence in an escaped, pipe-delimited text file.
 
-## 6. Proposed Features
+Student borrowing and reservation limits, durations, validation, charges, and restrictions are implemented through `BorrowingPolicy`, `ReservationPolicy`, `RegistrationPolicy`, and `PenaltyPolicy`. `LibraryService` uses standard implementations by default and supports policy injection through its overloaded constructor.
 
-- Student registration with Student ID, full name, phone number, and agreement to the Terms and Conditions.
-- Student ID sign-in and sign-out.
-- A catalog of sample books with search by title, author, or category.
-- Book details and availability information.
-- Borrowing for three days, with one two-day extension per borrowing.
-- Reservations that expire after seven days if they are not canceled or converted into a borrowing.
-- Returns, transaction history, borrowing receipts, profile details, and penalty information.
-- Penalty tracking for overdue, damaged, lost, and expired-reservation cases.
-- Responsive pages for desktop and mobile browsers.
-- Local plain-text data storage in `data/library-data.txt`.
-
-The Java service enforces the transaction rules. It allows up to two active borrowings and two active reservations per student, while also preventing a new borrowing when that student already has an unreturned book.
-
+The standard fixed charges are PHP 1,000 for a confirmed lost book and PHP 50 for an expired held reservation. During return inspection the librarian can record an additional penalty with a reason.
 
 ## 7. Scope and Assumptions
 
 ### In scope
 
-- A local web application served at `http://localhost:2350`.
-- Student accounts and a sample catalog of 44 books across multiple categories.
-- Borrowing, returning, reservations, extensions, receipts, transaction history, and penalties.
-- Saving data to a local file without a separate database server.
+- Local use at `http://localhost:2350`.
+- Student-facing web and console workflows.
+- A librarian dashboard for operational decisions in the demonstration.
+- A sample catalog, transaction rules, and local persistence.
 
 ### Out of scope
 
-- Deployment to a public website or cloud service.
-- Password-based authentication or production-grade identity security.
-- Online payment processing, email notifications, and barcode scanning.
-- A staff administration portal for maintaining a real library inventory.
+- Public internet or cloud deployment.
+- Password-based student authentication or production-grade identity management.
+- Real payment processing, email notifications, or barcode scanning.
+- Multi-user coordination across multiple server processes or shared databases.
 
-### Assumptions
+### Assumptions and limitations
 
-- The computer running the application has JDK 11 or newer and a modern web browser.
-- The server is started from the project folder so it can find the frontend and data files.
-- The project is used for learning and demonstration with sample data, not for handling sensitive real-world library records.
-
+- JDK 11 or newer and a modern browser are available.
+- The server is run from the project folder so it can locate its web files and data.
+- Student sign-in uses an eight-digit ID without a password. Staff credentials are provided via environment variables. Neither authentication flow is intended for production use.
+- Web student and librarian sessions are held in memory and end when the server stops.
+- The web server and console should not be run simultaneously against the same data file.
+- The application records settlement decisions but does not move money.
 
 ## 8. Object-Oriented Design
 
-The application separates its responsibilities across Java classes:
-
-| Class | Responsibility |
+| Type | Responsibility |
 |---|---|
-| `LibraryServer` | Starts the HTTP server, serves frontend files, and handles API requests. |
-| `LibraryService` | Applies library rules and coordinates student, book, and transaction operations. |
-| `FileStorage` | Reads and writes persistent application data. |
-| `Book` | Represents a catalog book and its availability. |
-| `Student` | Represents a student account and profile details. |
-| `BorrowingRecord` | Represents a borrowing, due date, return, or extension. |
-| `Reservation` | Represents a student's reservation and its status. |
-| `DigitalReceipt` | Represents a receipt for a successful borrowing. |
-| `DamageAssessment` and its subclasses | Represent return damage categories; each subtype supplies its own fee through an overridden method. `LibraryService` uses this family when processing every return. |
+| `LibraryServer` | Starts the HTTP server, routes student and staff requests, and serves static files. |
+| `LibraryConsole` | Presents the console workflow and delegates operations to the service. |
+| `LibraryService` | Owns application state and coordinates workflows and policies. |
+| `FileStorage` | Reads and writes the persistent text data. |
+| `LibraryEntity` | Shared base type for persistent domain records. |
+| `Student`, `Book` | Student profile and catalog copy state. |
+| `BorrowingRecord`, `Reservation`, `DigitalReceipt` | Borrowing lifecycle, reservation/waitlist lifecycle, and receipt data. |
+| `BorrowingPolicy`, `ReservationPolicy`, `PenaltyPolicy`, `RegistrationPolicy` | Interfaces for configurable rules, with standard implementations. |
+| `DamageAssessment` and its implementations | Supplies the charge for each book condition during return inspection. |
+| `PayablePenalty`, `Validation` | Shared settlement and validation helpers. |
 
-This design uses encapsulation to keep data with the objects it describes and separates HTTP handling, business rules, and storage. The browser communicates with the server through HTTP requests; the Java service validates and processes operations before data is saved.
+The server separates HTTP concerns from business rules. The service works with domain records and policies, and delegates persistence to `FileStorage`. See the [CRC cards](1.05-CRC-Cards.md), [class ownership](class-ownership.md), and [class diagram](../diagram/LS_Class_Diagram.drawio).
 
+## 9. Main Workflows
 
-## 9. Main Workflow
-
-1. The student opens the application in a browser at `http://localhost:2350`.
-2. A new student registers with the required details and signs in with their Student ID.
-3. The student searches the catalog and checks book availability.
-4. The student requests to borrow an available book or reserve a book, subject to the applicable rules.
-5. The Java service validates the request, updates the relevant records, and saves the data.
-6. The student can view receipts, current borrowings, reservations, history, profile details, or penalties.
-7. The student returns or extends a borrowing when eligible; the service updates the record and any applicable penalties.
-
+1. A student opens the site, registers if needed, and signs in using their Student ID.
+2. The student browses the catalog and requests an available copy or joins a reservation queue.
+3. `LibraryService` checks the configured policies, updates records and inventory, creates a receipt when a borrowing begins, and persists the change.
+4. The student views current borrowings, reservations, receipts, history, profile, or penalties, and may extend an eligible loan or request a return.
+5. A librarian reviews a requested return and confirms its condition, or reviews a lost-book report. The service records applicable charges and inventory changes.
+6. A librarian confirms penalty settlements. This records settlement in the application only.
 
 ## 10. Non-Functional Requirements
 
-- **Usability:** provide clear navigation, readable content, and helpful success or error messages.
-- **Compatibility:** work in a modern browser on desktop and mobile screen sizes.
-- **Performance:** load the local catalog and process typical classroom demonstration requests without noticeable delay.
-- **Reliability:** validate requests and apply transaction rules in the Java service before saving changes.
-- **Maintainability:** keep server, business logic, data models, storage, and frontend code organized in separate files.
-- **Data persistence:** retain saved student and transaction records across server restarts.
-- **Security limits:** keep the application local and use sample information; Student ID sign-in has no password and is not suitable for protecting real accounts.
+- **Usability:** provide readable pages, clear navigation, and transaction feedback.
+- **Compatibility:** support modern desktop and mobile browsers.
+- **Reliability:** validate requests and apply service rules before saving changes.
+- **Maintainability:** keep server, service, models, policies, storage, and frontend in separate files.
+- **Persistence:** preserve saved records across restarts using the local data file.
+- **Security limits:** local demonstration only; Student ID sign-in and environment-configured staff credentials do not constitute production identity security.
 
 ## 11. Success Measures
 
-The project will be considered successful when:
-
-- The Java source files compile using JDK 11 or newer.
-- The server starts and the web interface opens at `http://localhost:2350`.
-- A student can register, sign in, and find books in the catalog.
-- Borrowing, returning, reservations, extensions, and penalties follow the rules implemented by the Java service.
-- Receipts and transaction history show the relevant completed activity.
-- Saved data remains available after restarting the server.
-- The interface remains usable at desktop and mobile browser sizes.
-
+- Java sources compile with JDK 11 or newer.
+- The server starts and serves the student site and staff dashboard on port 2350.
+- Students can register, sign in, browse, borrow, reserve, return-request, and review account activity.
+- Librarians can review records and confirm the available staff workflows.
+- Policy rules are applied and persisted data remains available after restart.
+- The console offers student workflows through the same service layer.
 
 ## 12. Risks and Mitigations
 
 | Risk | Mitigation |
 |---|---|
-| Port 2350 is already in use. | Stop the other server using the port or update the configured port and its documentation. |
-| The app cannot find its frontend or data files. | Start the server from the project root and keep the expected folder structure. |
-| Local data is accidentally changed or removed. | Keep a backup of `data/library-data.txt` before making manual changes. |
-| The server stops or the computer shuts down. | Save data through the application and restart the Java server when needed. |
-| Student ID-only sign-in is mistaken for secure authentication. | Use sample data and restrict use to local classroom demonstrations. |
-| Business rules are applied inconsistently. | Keep rule checks in `LibraryService` and verify each main transaction workflow during development. |
-
+| Port 2350 is already in use. | Stop the other local server or change the configured port and documentation together. |
+| The server cannot locate web or data files. | Start it from the project root and preserve the documented folder layout. |
+| The data file is edited or removed accidentally. | Back up `data/library-data.txt` before manual changes. |
+| A local record is treated as protected personal data. | Use sample records and restrict the demonstration to local use. |
+| The server stops or the computer shuts down. | Restart the server; saved data remains in the data file. |
+| Authentication is mistaken for production security. | Keep the application local and avoid using sensitive records. |
 
 ## 13. Conclusion
 
-The Online Library System demonstrates how a small web application can support catalog browsing and common library transactions. It combines a Java HTTP server, a responsive browser interface, object-oriented classes, and local file storage. The project provides a practical learning example while keeping its limitations clear: it is intended for local demonstration and does not provide production-grade authentication or deployment.
+The Online Library System demonstrates catalog and transaction workflows through Java, browser and console interfaces, policy-based rules, and local persistence. Its student and librarian features are suitable for classroom demonstration, with authentication, deployment, and payment limitations kept explicit.

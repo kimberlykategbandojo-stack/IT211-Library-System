@@ -1,7 +1,6 @@
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
 
 /** Dependency-free tests for the library's core classes and validation. */
 public class CoreClassesTest {
@@ -17,10 +16,11 @@ public class CoreClassesTest {
         testDigitalReceipt();
         testFileStorage();
         testLibraryServiceFlow();
-        testAgreedPolicyDurations();
+        testStandardPolicyDurations();
         testReservationQueue();
         testQueueCapacityEdgeCases();
         testDamageAssessmentVariants();
+        testStaffReturnWorkflow();
         testInjectedPolicies();
         testPolymorphicCheckpoint();
         testRequireText();
@@ -128,10 +128,10 @@ public class CoreClassesTest {
         assertEquals("1984", receipt.get("bookTitle"));
     }
 
-    private static void testAgreedPolicyDurations() {
+    private static void testStandardPolicyDurations() {
         MemoryStorage storage = new MemoryStorage();
         LibraryService service = new LibraryService(storage,
-                new TermsCompliantBorrowingPolicy(), new StandardReservationPolicy(),
+                new StandardBorrowingPolicy(), new StandardReservationPolicy(),
                 new StandardPenaltyPolicy(), new StandardRegistrationPolicy());
         String studentId = "20261234";
         assertEquals(true, service.registerStudent(studentId, "Ruth Gonzales",
@@ -165,13 +165,67 @@ public class CoreClassesTest {
             Map<String, Object> borrowed = service.borrowBook(studentId, "B001");
             assertEquals(true, borrowed.get("success"));
             String recordId = (String) borrowed.get("recordId");
-            assertEquals(false, service.returnBook(studentId, recordId, "unknown").get("success"));
+            assertEquals(true, service.returnBook(studentId, recordId, "ignored").get("success"));
+            assertEquals(false, service.confirmReturn(recordId, "unknown", "", "", "Test Librarian")
+                    .get("success"));
 
-            Map<String, Object> returned = service.returnBook(studentId, recordId, variant.getKey());
+            Map<String, Object> returned = service.confirmReturn(
+                    recordId, variant.getKey(), "", "", "Test Librarian");
             assertEquals(true, returned.get("success"));
-            assertEquals(variant.getKey(), returned.get("damageCategory"));
-            assertEquals(variant.getValue(), returned.get("damagePenalty"));
+            Map<String, Object> history = service.getTransactionHistory(studentId).stream()
+                    .filter(row -> recordId.equals(row.get("recordId"))).findFirst().orElseThrow();
+            assertEquals(variant.getKey(), history.get("damageCategory"));
+            assertEquals(variant.getValue(), history.get("damagePenalty"));
         }
+    }
+
+    private static void testStaffReturnWorkflow() {
+        LibraryService service = new LibraryService(new MemoryStorage());
+        String studentId = "20261234";
+        assertEquals(true, service.registerStudent(studentId, "Ruth Gonzales",
+                "09123456789", true).get("success"));
+
+        Map<String, Object> borrowed = service.borrowBook(studentId, "B001");
+        assertEquals(true, borrowed.get("success"));
+        String recordId = (String) borrowed.get("recordId");
+        assertEquals(0, ((List<?>) service.getStaffOverview().get("pendingReturns")).size());
+
+        assertEquals(true, service.returnBook(studentId, recordId, "ignored").get("success"));
+        Map<String, Object> pending = (Map<String, Object>) service.getTransactionHistory(studentId).stream()
+                .filter(row -> recordId.equals(row.get("recordId"))).findFirst().orElseThrow();
+        assertEquals("PENDING_RETURN", pending.get("status"));
+        assertEquals(1, ((List<?>) service.getStaffOverview().get("pendingReturns")).size());
+        assertEquals(1, service.getBook("B001").getAvailableCopies());
+
+        assertEquals(false, service.confirmReturn(recordId, "unknown", "", "", "Test Librarian")
+                .get("success"));
+        assertEquals(false, service.confirmReturn(recordId, "minor", "75", "", "Test Librarian")
+                .get("success"));
+        assertEquals(false, service.confirmReturn(recordId, "minor", "-1", "Repair", "Test Librarian")
+                .get("success"));
+
+        Map<String, Object> confirmed = service.confirmReturn(
+                recordId, "minor", "75", "Repair", "Test Librarian");
+        assertEquals(true, confirmed.get("success"));
+        assertEquals(125, confirmed.get("totalPenalty"));
+        assertEquals(0, ((List<?>) service.getStaffOverview().get("pendingReturns")).size());
+
+        Map<String, Object> returned = (Map<String, Object>) service.getTransactionHistory(studentId).stream()
+                .filter(row -> recordId.equals(row.get("recordId"))).findFirst().orElseThrow();
+        assertEquals("RETURNED", returned.get("status"));
+        assertEquals("minor", returned.get("damageCategory"));
+        assertEquals(50, returned.get("damagePenalty"));
+        assertEquals(75, returned.get("otherPenalty"));
+        assertEquals(true, service.confirmPenaltySettlement("other", recordId, "Test Librarian")
+                .get("success"));
+        assertEquals(false, service.confirmPenaltySettlement("other", recordId, "Test Librarian")
+                .get("success"));
+        assertEquals(true, service.confirmPenaltySettlement("damage", recordId, "Test Librarian")
+                .get("success"));
+
+        Map<String, Object> settled = (Map<String, Object>) service.getTransactionHistory(studentId).stream()
+                .filter(row -> recordId.equals(row.get("recordId"))).findFirst().orElseThrow();
+        assertEquals("Paid", settled.get("paymentStatus"));
     }
 
     private static void testReservationQueue() {
@@ -206,6 +260,8 @@ public class CoreClassesTest {
         service = new LibraryService(storage);
         assertEquals(2, service.getReservations(second).get(0).get("queuePosition"));
         assertEquals(true, service.returnBook(borrower, loan, "none").get("success"));
+        assertEquals(true, service.confirmReturn(loan, "none", "", "", "Test Librarian")
+                .get("success"));
         assertEquals("ACTIVE", service.getReservations(first).get(0).get("status"));
         assertEquals(LocalDate.now().plusDays(7).toString(),
                 service.getReservations(first).get(0).get("expiryDate"));
@@ -258,7 +314,20 @@ public class CoreClassesTest {
         String third = "20261003";
         service.registerStudent(third, "Ruth Gonzales", "09123456789", true);
         assertEquals("WAITING", service.createReservation(third, "B002").get("status"));
-        assertEquals(true, service.markBookAsLost(second, loan).get("success"));
+        assertEquals(false, service.markBookAsLost(second, loan).get("success"));
+        storage.lines = storage.lines.stream().map(line -> {
+            String[] fields = FileStorage.splitRecord(line);
+            if (fields.length > 5 && "BORROW".equals(fields[0]) && loan.equals(fields[1])) {
+                fields[4] = today.minusDays(6).toString();
+                fields[5] = today.minusDays(3).toString();
+                return String.join("|", fields);
+            }
+            return line;
+        }).toList();
+        service = new LibraryService(storage);
+        assertEquals(1, ((List<?>) service.getStaffOverview().get("pendingLostConfirmations")).size());
+        assertEquals(true, service.confirmLost(loan, "Test Librarian").get("success"));
+        assertEquals(0, ((List<?>) service.getStaffOverview().get("pendingLostConfirmations")).size());
         assertEquals("CANCELED", service.getReservations(third).get(0).get("status"));
         assertEquals(false, service.createReservation(third, "B002").get("success"));
     }
@@ -312,8 +381,10 @@ public class CoreClassesTest {
                 "FUTURE|ignored");
         LibraryService service = new LibraryService(storage);
         assertEquals(false, service.payPenalty("20260000", "lost", "BR001").get("success"));
-        assertEquals(1000, service.payPenalty("20261234", " LOST ", "BR001").get("amount"));
-        assertEquals(50, service.payPenalty("20261234", "expired", "RS001").get("amount"));
+        assertEquals(true, service.confirmPenaltySettlement("lost", "BR001", "Test Librarian")
+                .get("success"));
+        assertEquals(true, service.confirmPenaltySettlement("expired", "RS001", "Test Librarian")
+                .get("success"));
 
         for (String tag : List.of("STUDENT", "BOOK", "BORROW", "RESERVE", "RECEIPT")) {
             assertTrue(storage.lines.stream().anyMatch(line -> line.startsWith(tag + "|")));
@@ -322,8 +393,10 @@ public class CoreClassesTest {
                 "BOOK|B001|Sample Book|A. Writer|Fiction|A\\pB|#123ABC|AVAILABLE|2|2"));
         List<String> saved = storage.lines;
         LibraryService reloaded = new LibraryService(storage);
-        assertEquals(false, reloaded.payPenalty("20261234", "lost", "BR001").get("success"));
-        assertEquals(false, reloaded.payPenalty("20261234", "expired", "RS001").get("success"));
+        assertEquals(false, reloaded.confirmPenaltySettlement("lost", "BR001", "Test Librarian")
+                .get("success"));
+        assertEquals(false, reloaded.confirmPenaltySettlement("expired", "RS001", "Test Librarian")
+                .get("success"));
         reloaded.persist();
         assertEquals(saved, storage.lines);
         assertEquals("{\"values\":[\"a\\nb\",true,3]}", LibraryServer.JsonUtil.toJson(
@@ -416,36 +489,4 @@ public class CoreClassesTest {
         }
     }
 
-    /** Test-only injectable policy type using the existing agreed loan rules. */
-    private static final class TermsCompliantBorrowingPolicy implements BorrowingPolicy {
-        private final BorrowingPolicy standard = new StandardBorrowingPolicy();
-
-        @Override
-        public int maxActiveBorrowings() {
-            return standard.maxActiveBorrowings();
-        }
-
-        @Override
-        public int initialDays() {
-            return standard.initialDays();
-        }
-
-        @Override
-        public int extensionDays() {
-            return standard.extensionDays();
-        }
-
-        @Override
-        public boolean canExtend(BorrowingRecord record) {
-            return standard.canExtend(record);
-        }
-
-        @Override
-        public String blockedReason(String studentId, Iterable<BorrowingRecord> borrowings,
-                                    Iterable<Reservation> reservations, Function<String, String> bookTitle,
-                                    PenaltyPolicy penalties, LocalDate today) {
-            return standard.blockedReason(studentId, borrowings, reservations,
-                    bookTitle, penalties, today);
-        }
-    }
 }

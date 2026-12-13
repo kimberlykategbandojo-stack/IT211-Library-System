@@ -1,140 +1,100 @@
 # Online Library System
 
-A browser-based library management application built with HTML, CSS, JavaScript, and a small Java HTTP server. Students can register and sign in, search the book catalog, borrow or reserve books, and review receipts, history, and penalties.
+A locally hosted library application with a Java HTTP server, browser interface, interactive console, and plain-text data storage. Students can register, browse books, borrow and reserve copies, request returns, extend eligible loans, and review receipts, history, profiles, and penalties. A librarian dashboard supports return inspections, lost-book decisions, and penalty settlement.
+
+This is a classroom demonstration. Student sign-in uses an eight-digit Student ID without a password, and librarian credentials are configured through environment variables. Do not use real sensitive records or expose the server to the public internet.
 
 ## Requirements
 
-- Java 11 or newer (a JDK is required to compile the application)
-- A modern web browser
-- PowerShell, Command Prompt, or the VS Code integrated terminal
+- JDK 11 or newer
+- A modern web browser for the website
+- PowerShell, Command Prompt, or a terminal
 
-The Java server uses built-in JDK libraries; no external dependencies or database server are required.
+The Java application uses JDK libraries and has no external Java dependencies or database server requirement.
 
-## Run locally
+## Compile
 
-Open PowerShell in the project folder (the folder containing `README.md`) and compile the Java files:
+Run these commands from the project root, where `README.md` is located:
 
 ```powershell
 New-Item -ItemType Directory -Force out
 javac -d out src\java\*.java
 ```
 
-Start the server:
+## Run the website
 
 ```powershell
 java -cp out LibraryServer
 ```
 
-To run the interactive console application instead, compile as above and start:
+Open <http://localhost:2350>. Keep the terminal open while using the site. Press **Ctrl+C** to stop the server.
+
+## Run the console application
+
+Compile as above, then run:
 
 ```powershell
 java -cp out LibraryConsole
 ```
 
-Choose login or registration, then use the menu to browse, borrow, reserve,
-return, extend, and review activity. The console delegates operations to
-`LibraryService`, which coordinates the entity, policy, receipt, and storage
-classes and persists changes in the same data file used by the server.
+The console uses the same `LibraryService` workflows and `data/library-data.txt` file as the web server. Do not run both against the same data file at the same time.
 
-## Run core class checks
+## Librarian dashboard
 
-From PowerShell in the project folder, compile the application and run the core tests:
+Set the account credentials in the same terminal before starting the server:
+
+```powershell
+$env:OLS_STAFF_USERNAME = "librarian"
+$env:OLS_STAFF_PASSWORD = "choose-a-demo-password"
+java -cp out LibraryServer
+```
+
+Open <http://localhost:2350/staff.html>. The dashboard provides library-wide transaction and inventory information and lets the librarian confirm return inspections, review lost-book reports, and settle penalties. The staff endpoints require a librarian session. Students submit return requests; a copy remains unavailable until the librarian confirms the inspection.
+
+## Core class checks
+
+To compile and run the included core checks:
 
 ```powershell
 javac -d out src\java\*.java src\test\CoreClassesTest.java
 java -cp out CoreClassesTest
 ```
 
-The first command compiles the application classes from `src/java` together with
-`CoreClassesTest`. Running `java src\test\CoreClassesTest.java`
-directly leaves those application classes off the classpath and causes compilation errors.
+## Main rules and features
 
-Keep that terminal open while using the website. Open the student website in your browser:
+- Search the catalog by title, author, or category.
+- Standard loans last three days and may be extended once by two days.
+- A student may have up to two active borrowings and two pending reservation requests. Each active borrowing or held copy uses one physical copy.
+- When no copy is available, a student may join a waitlist. The earliest eligible request receives the next released copy; a blocked student keeps their place and is skipped until eligible.
+- A held reservation has a seven-day pickup window. Waiting requests can be canceled without a penalty. The waitlist closes when the last copy is lost.
+- Returns require librarian inspection. Overdue, damage, lost-book, and expired-reservation penalties are recorded and may restrict borrowing or reservations.
+- Standard charges are PHP 20 per overdue day, PHP 1,000 for a confirmed lost book, and PHP 50 for an expired held reservation. A librarian may also record an explained additional penalty during return inspection.
+- Penalty settlement is simulated in the application; no real payment is processed.
+- Web student and librarian sessions are held in memory and end when the server stops.
 
-- Library website: <http://localhost:2350>
+The standard rules are implemented through `BorrowingPolicy`, `ReservationPolicy`, `PenaltyPolicy`, and `RegistrationPolicy`, with standard implementations supplied by `LibraryService`. Damage fees are represented by `DamageAssessment` implementations selected when a librarian confirms a return.
 
-The Java server serves the website and its API on the same port. For local development, the page can also be opened through a separate static server such as VS Code Live Server; browser API requests will still be sent to `http://localhost:2350`.
-
-If launching from an IDE workspace that contains this project in a subfolder, the server searches the workspace and its parent folders for `src/web/index.html`.
-
-To stop the server, press **Ctrl+C** in the terminal.
-
-## Using the app
-
-Register with an eight-digit Student ID, full name, and phone number, and accept the Terms and Conditions. Then sign in with your Student ID to browse and use the catalog.
-
-## Features
-
-- Search books by title, author, or category and view their availability.
-- Borrow books for three days, with one two-day extension per borrowing.
-- Borrow up to two books at a time. Active loans and pickup holds each use one physical copy.
-- Place up to two reservation requests at a time, including pickup holds and waitlist entries.
-- Join a book’s waitlist when all copies are in use. The earliest eligible request gets the next copy released by a return, cancellation, or expired hold. Students with borrowing restrictions retain their place and are skipped while blocked.
-- The seven-day pickup window starts when a copy is held. Waitlist entries can be canceled without a penalty. If the last copy is lost, the waitlist closes.
-- Return books and view borrowing receipts, transaction history, profile details, and penalties.
-- Track penalties for overdue, damaged, lost, or expired-reservation cases.
-- Use a responsive interface on desktop and mobile browsers.
-
-The system stores the sample catalog and student activity in `data/library-data.txt`. Unpaid penalties can restrict borrowing and reservations.
-
-## Rule and policy interfaces
-
-| Interface | Rules |
-| --- | --- |
-| `BorrowingPolicy` | Loan limit and duration, extension eligibility and duration, and restrictions for overdue loans or unpaid penalties |
-| `ReservationPolicy` | Active reservation limit and pickup window |
-| `PenaltyPolicy` | Overdue days and charges for overdue, damaged, lost, and unclaimed items |
-| `RegistrationPolicy` | Admission checks for student accounts |
-| `PayablePenalty` | Simulated settlement of lost-book and expired-reservation charges |
-
-The default `LibraryService` constructor wires the standard policies. The
-overloaded constructor accepts policy implementations for other rules.
-The website terms describe the standard policies.
-
-To select a damage assessment, open **Return** for an active borrowing and
-choose the book's condition before confirming. The return request selects the
-corresponding Java class at runtime.
-
-| Return condition | Assessment class | Damage charge |
+| Return condition | Assessment | Standard charge |
 | --- | --- | ---: |
-| None | `NoDamageAssessment` | ₱0 |
-| Minor | `MinorDamageAssessment` | ₱50 |
-| Moderate | `ModerateDamageAssessment` | ₱150 |
-| Severe | `SevereDamageAssessment` | ₱300 |
+| None | `NoDamageAssessment` | PHP 0 |
+| Minor | `MinorDamageAssessment` | PHP 50 |
+| Moderate | `ModerateDamageAssessment` | PHP 150 |
+| Severe | `SevereDamageAssessment` | PHP 300 |
 
-See the [class diagram](diagram/LS_Class_Diagram.drawio) for the service
-dependencies and policy implementations.
+## Data
 
-## Prototype notes
+The catalog and activity records are stored in `data/library-data.txt` using an escaped, pipe-delimited text format. The application writes changes through `FileStorage`. Back up the file before editing it manually.
 
-- This is a local classroom demonstration, not a production library system.
-- Sign-in uses a Student ID without a password. Use sample information rather than sensitive real-world student data.
-- Student and transaction records are stored on the computer running the server. Keep the data file private and make a backup before changing or removing it.
-- Login sessions are held in memory and end when the server stops.
-- Penalties are recorded by the app; it does not process real payments.
+## Project documentation and files
 
-## Project files
-
-- `src/web/index.html`: page structure and interface
-- `src/web/style.css`: page styling and responsive layout
-- `src/web/app.js`: browser interactions and API requests
-- `src/java/LibraryServer.java`: Java HTTP server and API routes
-- `src/java/LibraryService.java`: library rules and operations
-- `src/java/`: student, book, borrowing, reservation, receipt, validation, and storage classes
-- `data/library-data.txt`: local application data
-- `docs/proposal.md`: project proposal
-- `docs/class-ownership.md`: class assignments
-- `diagrams/`: system diagrams
-
-## Folder structure
-
-```text
-Online Library System/
-|-- data/       Local application data
-|-- diagrams/   System diagrams
-|-- docs/       Proposal and class ownership
-|-- out/        Compiled Java classes
-|-- src/java/   Java server, business logic, and data models
-|-- src/web/    Website files
-|-- README.md   Setup and usage guide
-```
+- `docs/proposal.md`: project scope, features, design, workflows, and limitations
+- `docs/1.05-CRC-Cards.md`: CRC cards for the implemented Java classes and interfaces
+- `docs/class-ownership.md`: team ownership of the Java classes and interfaces
+- `diagram/LS_Class_Diagram.drawio`: class diagram
+- `diagram/LS_Flowchart.drawio`: workflow diagram
+- `diagram/LS_Sequence_Diagram.drawio`: sequence diagram
+- `diagram/LS_Use_Case.drawio`: use-case diagram
+- `src/java/`: Java server, console, service, models, policies, and helpers
+- `src/web/`: student website and librarian dashboard
+- `data/library-data.txt`: local persistent data
+- `out/`: compiled Java output

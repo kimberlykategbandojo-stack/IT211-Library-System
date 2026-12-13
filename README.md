@@ -25,14 +25,16 @@ Start the server:
 java -cp out LibraryServer
 ```
 
-To run the one-time console borrowing demo instead, compile as above and start:
+To run the interactive console application instead, compile as above and start:
 
 ```powershell
 java -cp out LibraryConsole
 ```
 
-Choose login or registration, then select a book by its ID. The console calls
-`LibraryService` for the account and borrowing operations and prints the receipt.
+Choose login or registration, then use the menu to browse, borrow, reserve,
+return, extend, and review activity. The console delegates operations to
+`LibraryService`, which coordinates the entity, policy, receipt, and storage
+classes and persists changes in the same data file used by the server.
 
 ## Run core class checks
 

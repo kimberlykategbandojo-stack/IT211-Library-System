@@ -144,6 +144,7 @@
             <button type="submit" class="btn btn-primary">Sign In</button>
           </div>
         </form>
+        <p class="staff-entry"><a href="/staff.html">Librarian sign in</a></p>
 
         <!-- REGISTER -->
         <form id="registerForm" class="auth-form hidden">
@@ -272,7 +273,7 @@
     <div class="container">
       <div class="page-head">
         <h1>Penalties</h1>
-        <p class="muted">All penalties on your account. Lost-book and expired-reservation penalties block borrowing until settled.</p>
+        <p class="muted">View your penalties and their settlement status. A librarian verifies and records every settlement.</p>
       </div>
       <div id="blockBanner" class="hidden" style="background:var(--red-light);border-left:4px solid var(--red);padding:12px 16px;border-radius:var(--radius);margin-bottom:16px;color:var(--red-dark);font-size:.92rem;"></div>
       <div id="penaltiesList" class="record-list">
@@ -332,7 +333,7 @@
   </div>
 </div>
 
-<!-- =====================  RETURN-WITH-DAMAGE MODAL  ===================== -->
+<!-- =====================  RETURN REQUEST CONFIRMATION  ===================== -->
 <div class="modal-backdrop hidden" id="returnModal">
   <div class="modal modal-sm">
     <div class="modal-head">
@@ -340,21 +341,11 @@
       <button class="modal-close" id="closeReturnModal" aria-label="Close">&times;</button>
     </div>
     <div class="modal-body">
-      <p id="returnText">Select the condition of the returned book.</p>
-      <label>
-        <span>Damage Category</span>
-        <select id="damageCategory">
-          <option value="none">None &mdash; book is in good condition</option>
-          <option value="minor">Minor damage (&#8369;50)</option>
-          <option value="moderate">Moderate damage (&#8369;150)</option>
-          <option value="severe">Severe damage (&#8369;300)</option>
-        </select>
-      </label>
-      <div class="penalty-hint muted">Damage penalties are calculated by the Java backend.</div>
+      <p>Are you sure you want to return this book?</p>
     </div>
     <div class="modal-foot">
       <button class="btn btn-secondary" id="returnCancel">Cancel</button>
-      <button class="btn btn-primary" id="returnConfirm">Return Book</button>
+      <button class="btn btn-primary" id="returnConfirm">Okay</button>
     </div>
   </div>
 </div>
@@ -386,7 +377,7 @@
       <h3>2. Borrowing Limits and Period</h3>
       <ul>
         <li>Each student may hold a maximum of two (2) active borrowings at any time.</li>
-        <li>A student may have up to two active borrowings. Borrowing is blocked while the student has an unreturned overdue book or an unpaid lost-book or expired-reservation penalty. A book that has not passed its due date does not by itself block another borrowing.</li>
+        <li>A student may have up to two active borrowings. Borrowing and reservations are blocked while a book is overdue, a lost-book case is unresolved, or any penalty remains unsettled.</li>
         <li>The initial borrowing period is three (3) days, starting from the date the book is borrowed.</li>
         <li>Each borrowing record may be extended exactly once, for an additional two (2) days. A second extension is not permitted under any circumstances.</li>
         <li>A book that is currently Borrowed or Reserved cannot be borrowed by another student until it is returned or the reservation is canceled.</li>
@@ -414,8 +405,8 @@
         <li>An overdue penalty of <strong>PHP 20.00 (&#8369;20) per completed overdue day</strong> is charged to your account.</li>
         <li>For example, a book that is one full day overdue incurs a penalty of &#8369;20; a book five full days overdue incurs &#8369;100.</li>
         <li>Overdue penalties are calculated by the system based on the recorded due date and the current date. Penalties submitted by the browser are never trusted.</li>
-        <li>A student who has not returned an overdue book cannot borrow or reserve another book until the book is returned. Returning the book clears this borrowing block; the overdue charge remains in the student's penalty history.</li>
-        <li>Unpaid lost-book and expired-reservation penalties continue to block borrowing and reservations until settled through the system's simulated payment flow. No real payment is processed.</li>
+        <li>Overdue penalties remain outstanding after the book is returned until a librarian verifies settlement. All penalties block borrowing and reservations until a librarian records them as settled.</li>
+        <li>If a book remains unreturned for three days after its final due date, the system flags it for librarian review. Only the librarian can confirm a book as Lost.</li>
       </ul>
 
       <h3>6. Damage Penalties</h3>
@@ -428,14 +419,14 @@
       <h3>6.1 Lost Book Penalty</h3>
       <ul>
         <li>If a borrowed book is lost, the borrower is charged a fixed penalty of <strong>&#8369;1,000</strong>.</li>
-        <li>The borrower must settle this penalty before they can borrow or reserve another book.</li>
+        <li>Only a librarian can verify and record settlement of this penalty. The book remains Lost after settlement.</li>
       </ul>
 
       <h3>6.2 Expired Reservation Penalty</h3>
       <ul>
         <li>A reservation that is not canceled or converted into a borrowing within seven (7) days automatically expires.</li>
         <li>An expired reservation incurs a penalty of <strong>&#8369;50</strong>.</li>
-        <li>The borrower must settle this penalty before they can borrow or reserve another book.</li>
+        <li>Only a librarian can verify and record settlement of this penalty.</li>
       </ul>
 
       <h3>7. Digital Receipts</h3>

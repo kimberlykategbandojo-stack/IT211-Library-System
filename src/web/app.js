@@ -510,18 +510,19 @@
   }
 
   function recordHtml(r) {
-    const overdue = r.computedStatus === 'OVERDUE' || r.status === 'OVERDUE';
+    const overdue = r.computedStatus === 'OVERDUE' || r.status === 'OVERDUE' || r.status === 'PENDING_RETURN';
+    const displayStatus = r.status === 'PENDING_RETURN' ? 'Pending Return' : (r.computedStatus || r.status);
     const isLost = r.status === 'LOST' || r.lost === true;
     const cls = ['record'];
     if (overdue) cls.push('overdue');
     if (r.status === 'RETURNED') cls.push('returned');
+    if (r.status === 'PENDING_RETURN') cls.push('overdue');
     if (r.status === 'LOST') cls.push('overdue');
     if (r.status === 'CANCELED' || r.status === 'CANCELLED') cls.push('canceled');
     let actions = '';
     if (r.status === 'ACTIVE' || r.status === 'OVERDUE') {
       actions += `<button class="btn btn-secondary btn-sm" data-action="extend" data-id="${escapeHtml(r.recordId)}" ${r.extended ? 'disabled' : ''}>${r.extended ? 'Extended' : 'Extend'}</button>`;
       actions += `<button class="btn btn-primary btn-sm" data-action="return" data-id="${escapeHtml(r.recordId)}">Return Book</button>`;
-      actions += `<button class="btn btn-danger btn-sm" data-action="lost" data-id="${escapeHtml(r.recordId)}">Report Lost</button>`;
     }
     actions += `<button class="btn btn-secondary btn-sm" data-action="receipt" data-id="${escapeHtml(r.receiptNo)}">View Receipt</button>`;
 
@@ -535,24 +536,29 @@
             <div><div class="label">Status</div><div class="value danger">OVERDUE</div></div>
           </div>`;
       }
+    } else if (r.status === 'PENDING_RETURN') {
+      penaltyBlock = `<div class="record-meta"><div><div class="label">Return request</div><div class="value">Pending librarian inspection since ${escapeHtml(r.returnRequestDate || '')}</div></div></div>`;
     } else if (r.status === 'LOST') {
       penaltyBlock = `
         <div class="record-meta">
           <div><div class="label">Lost Date</div><div class="value danger">${escapeHtml(r.lostDate || '')}</div></div>
           <div><div class="label">Lost Book Penalty</div><div class="value danger">&#8369;${r.lostPenalty}</div></div>
-          <div><div class="label">Payment</div><div class="value ${r.lostPaid ? 'success' : 'danger'}">${r.lostPaid ? 'Settled' : 'Unpaid - settle in Penalties'}</div></div>
+          <div><div class="label">Payment</div><div class="value ${r.lostPaid ? 'success' : 'danger'}">${r.lostPaid ? 'Settled' : 'Awaiting librarian confirmation'}</div></div>
         </div>`;
     } else if (r.status === 'RETURNED') {
-      const total = (r.overduePenalty || 0) + (r.damagePenalty || 0);
+      const total = (r.overduePenalty || 0) + (r.damagePenalty || 0) + (r.otherPenalty || 0) + (r.dailyUnpaidFee || 0);
       if (total > 0) {
         penaltyBlock = `
           <div class="record-meta">
             <div><div class="label">Overdue Penalty</div><div class="value ${r.overduePenalty > 0 ? 'danger' : ''}">&#8369;${r.overduePenalty || 0}</div></div>
             <div><div class="label">Damage (${escapeHtml(r.damageCategory || 'none')})</div><div class="value ${r.damagePenalty > 0 ? 'danger' : ''}">&#8369;${r.damagePenalty || 0}</div></div>
+            ${r.otherPenalty > 0 ? `<div><div class="label">Other Penalty</div><div class="value danger">&#8369;${r.otherPenalty} · ${escapeHtml(r.penaltyReason || '')}</div></div>` : ''}
+            ${r.dailyUnpaidFee > 0 ? `<div><div class="label">Daily Unpaid Fee</div><div class="value danger">&#8369;${r.dailyUnpaidFee}</div></div>` : ''}
             <div><div class="label">Total Penalty</div><div class="value danger">&#8369;${total}</div></div>
+            <div><div class="label">Payment Status</div><div class="value ${r.paymentStatus === 'Paid' ? 'success' : 'danger'}">${escapeHtml(r.paymentStatus || 'Unpaid')}</div></div>
           </div>`;
       } else {
-        penaltyBlock = `<div class="record-meta"><div><div class="label">Penalty</div><div class="value success">None</div></div></div>`;
+        penaltyBlock = `<div class="record-meta"><div><div class="label">Penalty</div><div class="value success">No Penalty</div></div><div><div class="label">Payment Status</div><div class="value success">${escapeHtml(r.paymentStatus || 'No Penalty')}</div></div></div>`;
       }
     }
 
@@ -566,13 +572,18 @@
             <div class="record-title">${escapeHtml(r.bookTitle)}</div>
             <div class="record-sub">by ${escapeHtml(r.bookAuthor)} &middot; Receipt ${escapeHtml(r.receiptNo)}</div>
           </div>
-          <span class="badge ${badgeCls}">${escapeHtml(r.computedStatus || r.status)}</span>
+          <span class="badge ${badgeCls}">${escapeHtml(displayStatus)}</span>
         </div>
         <div class="record-meta">
           <div><div class="label">Borrow Date</div><div class="value">${escapeHtml(r.borrowDate)}</div></div>
-          <div><div class="label">Due Date</div><div class="value">${escapeHtml(r.dueDate)}</div></div>
+          <div><div class="label">Original Due Date</div><div class="value">${escapeHtml(r.originalDueDate || r.dueDate)}</div></div>
+          ${r.extendedDueDate ? `<div><div class="label">Extended Due Date</div><div class="value">${escapeHtml(r.extendedDueDate)}</div></div>` : ''}
           <div><div class="label">Extended</div><div class="value">${r.extended ? 'Yes' : 'No'}</div></div>
           ${r.returnDate ? `<div><div class="label">Return Date</div><div class="value">${escapeHtml(r.returnDate)}</div></div>` : ''}
+          ${r.returnRequestDate ? `<div><div class="label">Return Request Date</div><div class="value">${escapeHtml(r.returnRequestDate)}</div></div>` : ''}
+          ${r.status === 'RETURNED' ? `<div><div class="label">Book Condition</div><div class="value">${r.damageCategory === 'none' ? 'Good Condition' : `Damaged (${escapeHtml(r.damageCategory)})`}</div></div>` : ''}
+          ${r.status === 'RETURNED' && r.penaltyReason ? `<div><div class="label">Penalty Reason</div><div class="value">${escapeHtml(r.penaltyReason)}</div></div>` : ''}
+          ${r.status === 'RETURNED' ? `<div><div class="label">Penalty Type</div><div class="value">${escapeHtml(r.penaltyType || 'None')}</div></div><div><div class="label">Payment Status</div><div class="value ${r.paymentStatus === 'Paid' || r.paymentStatus === 'No Penalty' ? 'success' : 'danger'}">${escapeHtml(r.paymentStatus || 'No Penalty')}</div></div>` : ''}
         </div>
         ${penaltyBlock}
         <div class="record-actions">${actions}</div>
@@ -587,52 +598,10 @@
       const id = btn.dataset.id;
       if (action === 'extend') await doExtend(id);
       if (action === 'return') askReturn(id);
-      if (action === 'lost') askLost(id);
       if (action === 'receipt') showReceipt(id);
       if (action === 'cancel-reservation') askCancelReservation(id);
       if (action === 'borrow-reserved') askBorrowReserved(id);
-      if (action === 'pay-penalty') askPayPenalty(id, btn.dataset.type);
     });
-  }
-
-  function askLost(recordId) {
-    openConfirm('Report Book as Lost',
-      'Are you sure you want to report this book as lost? A penalty of \u20B11,000 will be applied to your account, and you will not be able to borrow or reserve another book until this penalty is settled.',
-      async () => {
-        const r = await api('/api/lost', { method: 'POST', body: { recordId } });
-        if (r.ok && r.data && r.data.success) {
-          toast(r.data.message || 'Book reported as lost.', 'success', 5000);
-          await loadBorrowed();
-        } else {
-          toast((r.data && r.data.message) || 'Could not report book as lost.', 'error');
-        }
-      });
-  }
-
-  const penaltyPaymentLabels = new Map([['lost', 'lost-book'], ['expired', 'expired-reservation']]);
-
-  function askPayPenalty(relatedId, type) {
-    const label = penaltyPaymentLabels.get(type) || 'expired-reservation';
-    openConfirm('Settle ' + label + ' penalty',
-      'Mark this ' + label + ' penalty as paid? (This simulates a cash payment - no real money changes hands.)',
-      async () => {
-        const r = await api('/api/pay-penalty', { method: 'POST', body: { type, relatedId } });
-        if (r.ok && r.data && r.data.success) {
-          toast(r.data.message || 'Penalty settled.', 'success');
-          // Refresh the penalties view if it's currently visible.
-          const penView = $('#view-penalties');
-          if (penView && !penView.classList.contains('hidden')) {
-            await loadPenalties();
-          }
-          // Also refresh borrowed list (lost books show payment status there).
-          const bView = $('#view-borrowed');
-          if (bView && !bView.classList.contains('hidden')) {
-            await loadBorrowed();
-          }
-        } else {
-          toast((r.data && r.data.message) || 'Could not settle penalty.', 'error');
-        }
-      });
   }
 
   async function doExtend(recordId) {
@@ -645,18 +614,16 @@
     }
   }
 
-  // ---------------------- Return with damage ------------------------
+  // ---------------------- Student return request --------------------
   function askReturn(recordId) {
     $('#returnModal').classList.remove('hidden');
-    state.returnCallback = async (damageCategory) => {
-      const r = await api('/api/return', { method: 'POST', body: { recordId, damageCategory } });
+    state.returnCallback = async () => {
+      const r = await api('/api/return', { method: 'POST', body: { recordId } });
       if (r.ok && r.data && r.data.success) {
-        let msg = r.data.message || 'Book returned.';
-        if (r.data.totalPenalty > 0) {
-          msg += ` Total penalty: \u20B1${r.data.totalPenalty}.`;
-        }
-        toast(msg, 'success', 4500);
+        toast(r.data.message || 'Return request submitted.', 'success', 4500);
         await loadBorrowed();
+        const historyView = $('#view-history');
+        if (historyView && !historyView.classList.contains('hidden')) await loadHistory();
       } else {
         toast((r.data && r.data.message) || 'Return failed.', 'error');
       }
@@ -887,34 +854,44 @@
           <div><div class="label">Reserve Date</div><div class="value">${escapeHtml(p.reserveDate)}</div></div>
           <div><div class="label">Expiry Date</div><div class="value">${escapeHtml(p.expiryDate)}</div></div>
           <div><div class="label">Penalty</div><div class="value danger">&#8369;${p.expiredPenalty}</div></div>
-          <div><div class="label">Status</div><div class="value ${p.paid ? 'success' : 'danger'}">${p.paid ? 'Settled' : 'Unpaid'}</div></div>
+          <div><div class="label">Status</div><div class="value ${p.paid ? 'success' : 'danger'}">${p.paid ? 'Paid' : 'Unpaid'}</div></div>
         </div>
-        ${p.canPay ? `<div class="record-actions"><button class="btn btn-primary btn-sm" data-action="pay-penalty" data-type="expired" data-id="${escapeHtml(p.reservationId)}">Settle Penalty</button></div>` : ''}
+        <div class="record-actions"><span class="muted">${p.paid ? 'Settled' : 'Awaiting librarian confirmation'}${p.settlementHistory ? ` · ${escapeHtml(p.settlementHistory)}` : ''}</span></div>
       </div>`;
   }
 
   function renderBorrowingPenalty(p) {
     const parts = [];
+    const settlements = [];
+    const displayStatus = p.status === 'PENDING_RETURN' ? 'Pending Return' : p.status;
     if (p.overduePenalty > 0) parts.push(`Overdue (${p.overdueDays}d): \u20B1${p.overduePenalty}`);
     if (p.damagePenalty > 0) parts.push(`Damage (${p.damageCategory}): \u20B1${p.damagePenalty}`);
     if (p.lost) parts.push(`Lost book: \u20B1${p.lostPenalty}`);
+    if (p.otherPenalty > 0) parts.push(`Other: \u20B1${p.otherPenalty} (${escapeHtml(p.otherReason || '')})`);
+    if (p.dailyUnpaidFee > 0) parts.push(`Daily unpaid fee: \u20B1${p.dailyUnpaidFee}`);
+    if (p.overduePenalty > 0) settlements.push(`Overdue: ${p.overdueSettled ? 'Paid' : 'Unpaid'}`);
+    if (p.damagePenalty > 0) settlements.push(`Damage: ${p.damageSettled ? 'Paid' : 'Unpaid'}`);
+    if (p.lost) settlements.push(`Lost-book: ${p.lostSettled ? 'Paid' : 'Unpaid'}`);
+    if (p.otherPenalty > 0) settlements.push(`Other: ${p.otherSettled ? 'Paid' : 'Unpaid'}`);
+    if (p.dailyUnpaidFee > 0) settlements.push(`Daily fee: Unpaid`);
     const summary = parts.join(' &middot; ') || 'No penalty';
     return `
       <div class="record ${p.lost ? 'overdue' : (p.status === 'RETURNED' ? 'returned' : '')}">
         <div class="record-head">
           <div>
             <div class="record-title">${escapeHtml(p.bookTitle)}</div>
-            <div class="record-sub">${escapeHtml(p.recordId)} &middot; ${escapeHtml(p.status)}</div>
+            <div class="record-sub">${escapeHtml(p.recordId)} &middot; ${escapeHtml(displayStatus)}</div>
           </div>
-          <span class="badge ${p.lost ? 'badge-lost' : (p.overdueDays > 0 ? 'badge-overdue' : 'badge-borrowed')}">${escapeHtml(p.status)}</span>
+          <span class="badge ${p.lost ? 'badge-lost' : (p.overdueDays > 0 ? 'badge-overdue' : 'badge-borrowed')}">${escapeHtml(displayStatus)}</span>
         </div>
         <div class="record-meta">
           <div><div class="label">Due Date</div><div class="value">${escapeHtml(p.dueDate)}</div></div>
           ${p.returnDate ? `<div><div class="label">Return Date</div><div class="value">${escapeHtml(p.returnDate)}</div></div>` : ''}
           <div><div class="label">Penalty Breakdown</div><div class="value ${p.totalPenalty > 0 ? 'danger' : 'success'}">${summary}</div></div>
           <div><div class="label">Total</div><div class="value danger">&#8369;${p.totalPenalty}</div></div>
+          <div><div class="label">Settlement</div><div class="value ${p.paid ? 'success' : 'danger'}">${settlements.map(escapeHtml).join('<br>')}</div></div>
         </div>
-        ${p.canPay ? `<div class="record-actions"><button class="btn btn-primary btn-sm" data-action="pay-penalty" data-type="lost" data-id="${escapeHtml(p.recordId)}">Settle Lost-Book Penalty</button></div>` : ''}
+        ${p.settlementHistory ? `<div class="record-actions"><span class="muted">${escapeHtml(p.settlementHistory)}</span></div>` : ''}
       </div>`;
   }
 
@@ -1055,7 +1032,7 @@
       if (cb) await cb();
     });
 
-    // Return modal
+    // Return request confirmation modal
     $('#closeReturnModal').addEventListener('click', () => {
       $('#returnModal').classList.add('hidden');
       state.returnCallback = null;
@@ -1065,11 +1042,10 @@
       state.returnCallback = null;
     });
     $('#returnConfirm').addEventListener('click', async () => {
-      const damage = $('#damageCategory').value;
       $('#returnModal').classList.add('hidden');
       const cb = state.returnCallback;
       state.returnCallback = null;
-      if (cb) await cb(damage);
+      if (cb) await cb();
     });
 
     // Click outside modal closes it (except receipt, which we keep

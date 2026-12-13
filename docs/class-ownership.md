@@ -13,15 +13,15 @@ Each team member is responsible for implementing and being able to explain their
 | `BorrowingRecord` | Ruth G. Bonayon, Kimberly Kate G. Bandojo |
 | `Reservation` | Charles Angelo E. Golde, Ana Maria Noreen E. Goyal |
 | `DigitalReceipt` | Charles Angelo E. Golde, Maricar G. Dedase |
-| `LibraryEntity`, `Book.Status`, `BorrowingRecord.Status`, and `Reservation.Status` | Shared by the owners of the related model classes above |
-| `BorrowingPolicy`, `StandardBorrowingPolicy` | Shared by the `LibraryService` owners |
-| `ReservationPolicy`, `StandardReservationPolicy` | Shared by the `LibraryService` and `Reservation` owners |
-| `PenaltyPolicy`, `StandardPenaltyPolicy` | Shared by the `LibraryService`, `BorrowingRecord`, and `Reservation` owners |
-| `RegistrationPolicy`, `StandardRegistrationPolicy` | Shared by the `LibraryService` and `Student` owners |
-| `DamageAssessment`, `NoDamageAssessment`, `MinorDamageAssessment`, `ModerateDamageAssessment`, and `SevereDamageAssessment` | Shared by the `PenaltyPolicy` owners above |
-| `PayablePenalty` | Shared by the `LibraryService`, `BorrowingRecord`, and `Reservation` owners |
-| `Validation` | Shared by all Java component owners |
+| `LibraryEntity`, `Book.Status`, `BorrowingRecord.Status`, and `Reservation.Status` | Kimberly Kate G. Bandojo, Andrei V. Lotivio, Charles Angelo E. Golde, Ruth G. Bonayon, Ana Maria Noreen E. Goyal |
+| `BorrowingPolicy`, `StandardBorrowingPolicy` | Kimberly Kate G. Bandojo, Maricar G. Dedase |
+| `ReservationPolicy`, `StandardReservationPolicy` | Kimberly Kate G. Bandojo, Maricar G. Dedase, Charles Angelo E. Golde, Ana Maria Noreen E. Goyal |
+| `PenaltyPolicy`, `StandardPenaltyPolicy` | Kimberly Kate G. Bandojo, Maricar G. Dedase, Ruth G. Bonayon, Charles Angelo E. Golde, Ana Maria Noreen E. Goyal |
+| `RegistrationPolicy`, `StandardRegistrationPolicy` | Kimberly Kate G. Bandojo, Maricar G. Dedase, Charles Angelo E. Golde, Ruth G. Bonayon |
+| `DamageAssessment`, `NoDamageAssessment`, `MinorDamageAssessment`, `ModerateDamageAssessment`, and `SevereDamageAssessment` | Kimberly Kate G. Bandojo, Maricar G. Dedase, Ruth G. Bonayon, Charles Angelo E. Golde, Ana Maria Noreen E. Goyal |
+| `PayablePenalty` | Kimberly Kate G. Bandojo, Maricar G. Dedase, Ruth G. Bonayon, Charles Angelo E. Golde, Ana Maria Noreen E. Goyal |
+| `Validation` | Kimberly Kate G. Bandojo, Andrei V. Lotivio, Maricar G. Dedase, Ana Maria Noreen E. Goyal, Charles Angelo E. Golde, Ruth G. Bonayon |
 
-Each member owns at least two classes, individually or through a shared assignment.
+Each member owns at least two classes, individually or through a joint assignment.
 
 All Java types listed here are in `src/java/`. The JDK HTTP types used by `LibraryServer` are external dependencies, not project-owned classes. The class diagram is in `diagram/LS_Class_Diagram.drawio`.

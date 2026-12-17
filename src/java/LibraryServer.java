@@ -34,9 +34,7 @@
  *   POST /api/cancel-reservation -> cancel an active reservation
  *   POST /api/borrow-reserved    -> convert an active reservation into a borrowing
  *
- * Request / response bodies are JSON for convenience, but the persistent
- * storage file (data/library-data.txt) is plain pipe-delimited text - JSON
- * is NEVER used as the storage format.
+ * Requests use form fields and responses use JSON. Persistent records use UTF-8 CSV.
  *
  * NOTE on authentication: the simple in-memory token returned by /api/login
  * is NOT a secure authentication system.  Any client that knows a Student
@@ -77,10 +75,16 @@ public class LibraryServer {
     private static final String PUBLIC_DIR = "src/web";
 
     private static final FileStorage storage = new FileStorage();
-    private static final LibraryService service = new LibraryService(storage);
+    private static LibraryService service;
     private static final Map<String, String> staffSessions = new ConcurrentHashMap<>();
 
     public static void main(String[] args) throws Exception {
+        try {
+            service = new LibraryService(storage);
+        } catch (java.io.UncheckedIOException ex) {
+            System.err.println(ex.getMessage());
+            return;
+        }
         HttpServer server = HttpServer.create(new InetSocketAddress(PORT), 0);
 
         // API endpoints

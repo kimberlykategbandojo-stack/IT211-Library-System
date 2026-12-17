@@ -1,3 +1,6 @@
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -8,7 +11,7 @@ public class CoreClassesTest {
 
     private static int passed;
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         testLibraryEntityBase();
         testStudent();
         testBook();
@@ -16,6 +19,7 @@ public class CoreClassesTest {
         testReservation();
         testDigitalReceipt();
         testFileStorage();
+        testCsvRestart();
         testLibraryServiceFlow();
         testStandardPolicyDurations();
         testReservationQueue();
@@ -102,6 +106,78 @@ public class CoreClassesTest {
         assertEquals("RC001", receipt.getReceiptNo());
         assertInvalid(() -> receipt.setDuration("zero days"));
         assertInvalid(() -> receipt.setStatus("UNKNOWN"));
+    }
+
+    /** Exercise the real disk adapter without touching the user's data folder. */
+    private static void testCsvRestart() throws Exception {
+        Path dir = Files.createTempDirectory("library-test-");
+        Path csv = dir.resolve("library-data.csv");
+        Path legacy = dir.resolve("library-data.txt");
+        try {
+            String id = "20261234";
+            FileStorage disk = new FileStorage(dir);
+            LibraryService app = new LibraryService(disk);
+            assertTrue(Files.readString(csv).startsWith("type,field1,"));
+            assertEquals(true, app.registerStudent(id, "Test Reader", "1234567", true).get("success"));
+            String title = "Line one, \"quoted\" | slash\\\r\nLine two \u00f1";
+            app.getBook("B001").setTitle(title);
+            Map<String, Object> loan = app.borrowBook(id, "B001");
+            String record = (String) loan.get("recordId");
+            assertEquals(null, app.getBorrowedBooks(id).get(0).get("extensionRejection"));
+            Object preview = app.getBorrowedBooks(id).get(0).get("extensionPreview");
+            assertEquals(LocalDate.now().plusDays(5).toString(), preview);
+            assertEquals(preview, app.extendBorrowing(id, record).get("newDueDate"));
+            app.reserveOrThrow(id, "B002");
+            String waiting = "20261235";
+            app.registerStudent(waiting, "Next Reader", "7654321", true);
+            app.reserveOrThrow(waiting, "B002");
+            LibraryService reopened = new LibraryService(new FileStorage(dir));
+            assertEquals(title, reopened.getBook("B001").getTitle());
+            assertEquals(1, reopened.getReservations(waiting).get(0).get("queuePosition"));
+            assertEquals(true, reopened.loginStudent(id).get("success"));
+            assertEquals(1, reopened.getBook("B001").getAvailableCopies());
+            assertEquals(loan.get("receiptNo"), reopened.getReceipts(id).get(0).get("receiptNo"));
+            assertEquals("ACTIVE", reopened.getReservations(id).get(0).get("status"));
+            Object reason = reopened.getBorrowedBooks(id).get(0).get("extensionRejection");
+            assertTrue(reason != null);
+            assertEquals(reason, reopened.extendBorrowing(id, record).get("message"));
+            reopened.requestReturn(id, record);
+            reopened.confirmReturn(record, "minor", "", "", "Test Librarian");
+            reopened = new LibraryService(new FileStorage(dir));
+            assertTrue(reopened.borrowingBlockedReason(id) != null);
+            reopened.confirmPenaltySettlement("damage", record, "Test Librarian");
+            reopened = new LibraryService(new FileStorage(dir));
+            assertEquals(null, reopened.borrowingBlockedReason(id));
+            Map<String, Object> next = reopened.borrowBook(id, "B003");
+            assertEquals(true, next.get("success"));
+            assertTrue(!record.equals(next.get("recordId")));
+
+            String original = String.join("\n", disk.readAllLines());
+            Files.writeString(legacy, original);
+            Files.delete(csv);
+            LibraryService migrated = new LibraryService(new FileStorage(dir));
+            assertEquals(title, migrated.getBook("B001").getTitle());
+            assertEquals(original, Files.readString(legacy));
+            assertTrue(Files.exists(csv));
+
+            String good = Files.readString(csv);
+            for (String bad : List.of("", "invalid,data", good.substring(0, good.indexOf("COUNTER,")),
+                    good.replaceFirst("(?m)^STUDENT,.*\\r?\\n", ""),
+                    good + "\"unfinished", good.replace("STUDENT,\"20261234\"", "STUDENT,\"bad\""))) {
+                Files.writeString(csv, bad);
+                try {
+                    new LibraryService(new FileStorage(dir));
+                    throw new AssertionError("Damaged CSV accepted");
+                } catch (UncheckedIOException ex) {
+                    assertTrue(ex.getMessage().contains("restore a backup"));
+                    assertEquals(bad, Files.readString(csv));
+                }
+            }
+        } finally {
+            Files.deleteIfExists(csv);
+            Files.deleteIfExists(legacy);
+            Files.delete(dir);
+        }
     }
 
     private static void testFileStorage() {
@@ -572,7 +648,7 @@ public class CoreClassesTest {
     }
 
     /** Simulates save and reload without changing library data files. */
-    private static final class MemoryStorage extends FileStorage {
+    private static final class MemoryStorage implements LibraryStorage {
         private List<String> lines = List.of();
 
         @Override

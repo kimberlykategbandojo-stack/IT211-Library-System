@@ -2,7 +2,7 @@
 
 ## 1. Project Overview
 
-The Online Library System is a local library application with a Java HTTP server, a browser-based student site, a librarian dashboard, a console interface, and a plain-text data file. Students can register, browse the catalog, borrow or reserve books, request returns, extend eligible loans, and review receipts, history, profiles, and penalties. Librarians inspect returns, review lost-book reports, and settle recorded penalties.
+The Online Library System is a local library application with a Java HTTP server, a browser-based student site, a librarian dashboard, a console interface, and a UTF-8 CSV file. Students can register, browse the catalog, borrow or reserve books, request returns, extend eligible loans, and review receipts, history, profiles, and penalties. Librarians inspect returns, review lost-book reports, and settle recorded penalties.
 
 The application is a classroom demonstration. It is not intended for public deployment or real sensitive student records.
 
@@ -12,7 +12,7 @@ Manual tracking of catalog copies, student borrowing, due dates, reservations, r
 
 ## 3. Proposed Solution
 
-The Java `LibraryServer` serves the browser interface and exposes HTTP endpoints. `LibraryService` coordinates domain objects and applies injectable borrowing, reservation, penalty, and registration policies. `FileStorage` reads and writes persistent records in `data/library-data.txt`. The `LibraryConsole` offers a separate text interface that uses the same service and data file.
+The Java `LibraryServer` serves the browser interface and exposes HTTP endpoints. `LibraryService` coordinates domain objects and applies injectable borrowing, reservation, penalty, and registration policies. `FileStorage` reads and writes persistent records in `data/library-data.csv`. The `LibraryConsole` offers a separate text interface that uses the same service and data file.
 
 ## 4. Objectives
 
@@ -33,7 +33,7 @@ The Java `LibraryServer` serves the browser interface and exposes HTTP endpoints
 - Registration with an eight-digit Student ID, full name, phone number, and agreement to the terms.
 - Student sign-in and sign-out using Student ID.
 - Catalog search by title, author, or category, with copy availability.
-- Three-day standard loans with one two-day extension when eligible.
+- Three-day standard loans with one two-day extension with a due date preview when eligible.
 - Up to two active borrowings and two pending reservation requests per student under the standard policies.
 - Holds with a seven-day pickup window and a waitlist when no copy is available. The queue skips a currently blocked student while retaining their position.
 - Student return requests followed by librarian inspection and confirmation.
@@ -41,7 +41,7 @@ The Java `LibraryServer` serves the browser interface and exposes HTTP endpoints
 - Penalty records for overdue loans, damaged books, lost books, and expired reservations. The standard overdue rate is PHP 20 per day; standard fixed charges are supplied by `StandardPenaltyPolicy` and damage assessments.
 - Librarian dashboard for inventory, reservations, pending return inspections, lost-book reports, and penalty settlement.
 - Responsive student and staff web interfaces plus a console workflow.
-- Local persistence in an escaped, pipe-delimited text file.
+- Local persistence in a UTF-8 CSV file with legacy TXT import.
 
 Student borrowing and reservation limits, durations, validation, charges, and restrictions are implemented through `BorrowingPolicy`, `ReservationPolicy`, `RegistrationPolicy`, and `PenaltyPolicy`. `LibraryService` uses standard implementations by default and supports policy injection through its overloaded constructor.
 
@@ -79,7 +79,7 @@ The standard fixed charges are PHP 1,000 for a confirmed lost book and PHP 50 fo
 | `LibraryServer` | Starts the HTTP server, routes student and staff requests, and serves static files. |
 | `LibraryConsole` | Presents the console workflow and delegates operations to the service. |
 | `LibraryService` | Owns application state and coordinates workflows and policies. |
-| `FileStorage` | Reads and writes the persistent text data. |
+| `FileStorage` | Implements `LibraryStorage` and uses `CsvSnapshot` to load and save CSV records. |
 | `LibraryEntity` | Shared base type for persistent domain records. |
 | `Student`, `Book` | Student profile and catalog copy state. |
 | `BorrowingRecord`, `Reservation`, `DigitalReceipt` | Borrowing lifecycle, reservation/waitlist lifecycle, and receipt data. |
@@ -87,7 +87,7 @@ The standard fixed charges are PHP 1,000 for a confirmed lost book and PHP 50 fo
 | `DamageAssessment` and its implementations | Supplies the charge for each book condition during return inspection. |
 | `PayablePenalty`, `Validation` | Shared settlement and validation helpers. |
 
-The server separates HTTP concerns from business rules. The service works with domain records and policies, and delegates persistence to `FileStorage`. See the [CRC cards](1.05-CRC-Cards.md), [class ownership](class-ownership.md), and [class diagram](../diagram/LS_Class_Diagram.drawio).
+The server separates HTTP concerns from business rules. The service works with domain records and policies, and delegates persistence through `LibraryStorage`. See the [CRC cards](1.05-CRC-Cards.md), [class ownership](class-ownership.md), and [class diagram](../diagram/LS_Class_Diagram.drawio).
 
 ## 9. Main Workflows
 
@@ -122,7 +122,7 @@ The server separates HTTP concerns from business rules. The service works with d
 |---|---|
 | Port 2350 is already in use. | Stop the other local server or change the configured port and documentation together. |
 | The server cannot locate web or data files. | Start it from the project root and preserve the documented folder layout. |
-| The data file is edited or removed accidentally. | Back up `data/library-data.txt` before manual changes. |
+| The data file is edited or removed accidentally. | Back up `data/library-data.csv` before manual changes. |
 | A local record is treated as protected personal data. | Use sample records and restrict the demonstration to local use. |
 | The server stops or the computer shuts down. | Restart the server; saved data remains in the data file. |
 | Authentication is mistaken for production security. | Keep the application local and avoid using sensitive records. |

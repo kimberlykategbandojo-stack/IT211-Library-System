@@ -521,7 +521,10 @@
     if (r.status === 'CANCELED' || r.status === 'CANCELLED') cls.push('canceled');
     let actions = '';
     if (r.status === 'ACTIVE' || r.status === 'OVERDUE') {
-      actions += `<button class="btn btn-secondary btn-sm" data-action="extend" data-id="${escapeHtml(r.recordId)}" ${r.extended ? 'disabled' : ''}>${r.extended ? 'Extended' : 'Extend'}</button>`;
+      actions += `<button class="btn btn-secondary btn-sm" data-action="extend" data-id="${escapeHtml(r.recordId)}" ${r.extensionRejection ? 'disabled' : ''}>${r.extended ? 'Extended' : r.extensionPreview ? 'Extend to ' + escapeHtml(r.extensionPreview) : 'Extend'}</button>`;
+      if (r.extensionRejection && !r.extended) {
+        actions += `<span class="muted">${escapeHtml(r.extensionRejection)}</span>`;
+      }
       actions += `<button class="btn btn-primary btn-sm" data-action="return" data-id="${escapeHtml(r.recordId)}">Return Book</button>`;
     }
     actions += `<button class="btn btn-secondary btn-sm" data-action="receipt" data-id="${escapeHtml(r.receiptNo)}">View Receipt</button>`;

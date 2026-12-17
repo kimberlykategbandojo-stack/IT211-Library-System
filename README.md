@@ -1,6 +1,6 @@
 # Online Library System
 
-A locally hosted library application with a Java HTTP server, browser interface, interactive console, and plain-text data storage. Students can register, browse books, borrow and reserve copies, request returns, extend eligible loans, and review receipts, history, profiles, and penalties. A librarian dashboard supports return inspections, lost-book decisions, and penalty settlement.
+A locally hosted library application with a Java HTTP server, browser interface, interactive console, and UTF-8 CSV storage. Students can register, browse books, borrow and reserve copies, request returns, extend eligible loans, and review receipts, history, profiles, and penalties. A librarian dashboard supports return inspections, lost-book decisions, and penalty settlement.
 
 This is a classroom demonstration. Student sign-in uses an eight-digit Student ID without a password, and librarian credentials are configured through environment variables. Do not use real sensitive records or expose the server to the public internet.
 
@@ -37,7 +37,7 @@ Compile as above, then run:
 java -cp out LibraryConsole
 ```
 
-The console uses the same `LibraryService` workflows and `data/library-data.txt` file as the web server. Do not run both against the same data file at the same time.
+The console uses the same `LibraryService` workflows and `data/library-data.csv` file as the web server. Do not run both against the same data file at the same time.
 
 ## Librarian dashboard
 
@@ -83,7 +83,16 @@ The standard rules are implemented through `BorrowingPolicy`, `ReservationPolicy
 
 ## Data
 
-The catalog and activity records are stored in `data/library-data.txt` using an escaped, pipe-delimited text format. The application writes changes through `FileStorage`. Back up the file before editing it manually.
+Both entry points load `data/library-data.csv` on startup and save changes automatically. Run from the same project folder each time. Keep a backup and run only one instance. Do not commit personal records.
+
+- **First run.** If neither data file exists, the program announces that it will create the sample catalog.
+- **Migration.** If the CSV is missing and `data/library-data.txt` exists, the program imports the old records and leaves the TXT file unchanged. After migration, archive the TXT file outside the data folder to avoid reimporting an old snapshot if the CSV is deleted.
+- **Recovery.** A malformed CSV stops startup with a message in the terminal. Keep a copy of the damaged file and restore a known good CSV before restarting. The program never falls back to TXT when a CSV is present.
+- **Format.** Each UTF-8 row has a type and 28 positional fields, with empty padding for shorter records. Rows store students, books, loans (including penalties), reservations in queue order, receipts and a final counter record. Embedded commas, quotes and line breaks are supported. Each save writes a temporary file and atomically replaces the previous snapshot.
+
+## Loan extensions and waitlists
+
+My Borrowed Books shows the proposed due date on the Extend button. The service rechecks eligibility when the student clicks. An expired extension window shows a reason. `BorrowingPolicy` supplies the same decision and date for the preview and transaction. `ReservationPolicy` controls waitlist promotion, so a blocked reader keeps their position while the next eligible reader can receive a released copy.
 
 ## Project documentation and files
 
@@ -96,5 +105,5 @@ The catalog and activity records are stored in `data/library-data.txt` using an 
 - `diagram/LS_Use_Case.drawio`: use-case diagram
 - `src/java/`: Java server, console, service, models, policies, and helpers
 - `src/web/`: student website and librarian dashboard
-- `data/library-data.txt`: local persistent data
+- `data/library-data.csv`: local persistent data
 - `out/`: compiled Java output

@@ -18,7 +18,7 @@ import java.util.function.BiConsumer;
 /**
  * Central business-logic layer for the Online Library System.
  * It owns the in-memory library state, applies borrowing and penalty rules,
- * and persists each transaction through FileStorage.
+ * and persists each transaction through LibraryStorage.
  */
 
 public class LibraryService {
@@ -28,7 +28,7 @@ public class LibraryService {
     private final PenaltyPolicy penaltyPolicy;
     private final RegistrationPolicy registrationPolicy;
 
-    private final FileStorage storage;
+    private final LibraryStorage storage;
 
     // ----- in-memory state -----------------------------------------------
     private final Map<String, Student>          students     = new LinkedHashMap<>();
@@ -45,12 +45,12 @@ public class LibraryService {
     // ----- session tokens (in-memory only, NOT persisted) ----------------
     private final Map<String, String> sessions = new HashMap<>(); // token -> studentId
 
-    public LibraryService(FileStorage storage) {
+    public LibraryService(LibraryStorage storage) {
         this(storage, new StandardBorrowingPolicy(), new StandardReservationPolicy(),
                 new StandardPenaltyPolicy(), new StandardRegistrationPolicy());
     }
 
-    public LibraryService(FileStorage storage, BorrowingPolicy borrowingPolicy,
+    public LibraryService(LibraryStorage storage, BorrowingPolicy borrowingPolicy,
                           ReservationPolicy reservationPolicy, PenaltyPolicy penaltyPolicy,
                           RegistrationPolicy registrationPolicy) {
         this.storage = storage;
@@ -63,6 +63,7 @@ public class LibraryService {
             seedSampleBooks();
             persist();
         }
+        if (storage.needsMigration()) persist();
         // On startup, expire any reservations whose pickup window has elapsed.
         checkAndExpireReservations();
     }
@@ -79,24 +80,46 @@ public class LibraryService {
             "COUNTER", LibraryService::loadCounters);
 
     private void load() {
+        int number = 0;
         try {
-            List<String> lines = storage.readAllLines();
-            for (String raw : lines) {
-                if (raw == null) continue;
-                String line = raw.trim();
-                if (line.isEmpty() || line.startsWith("#")) continue;
-                String[] p = FileStorage.splitRecord(line);
-                if (p.length == 0) continue;
-                try {
-                    var reader = RECORD_READERS.get(p[0]);
-                    if (reader != null) reader.accept(this, p);
-                } catch (Exception ex) {
-                    System.err.println("[FileStorage] Skipping malformed line: " + ex.getMessage());
-                }
+            for (String line : storage.readAllLines()) {
+                number++;
+                if (line.isBlank() || line.startsWith("#")) continue;
+                String[] fields = FileStorage.splitRecord(line);
+                var reader = RECORD_READERS.get(fields[0]);
+                if (reader != null) reader.accept(this, fields);
+                else if (storage.needsMigration()) throw new IOException("Unknown legacy record");
             }
-        } catch (IOException e) {
-            System.err.println("[FileStorage] Failed to read data file: " + e.getMessage());
+            validateLoadedRecords();
+        } catch (IOException | IllegalArgumentException | java.time.DateTimeException e) {
+            String where = number == 0 ? "" : " at record " + number;
+            throw new java.io.UncheckedIOException("Cannot load library data" + where + ": "
+                    + e.getMessage() + ". Check the file or restore a backup. No data was overwritten.",
+                    new IOException(e));
         }
+    }
+
+    /** Reject missing links before startup can recalculate inventory or replace the snapshot. */
+    private void validateLoadedRecords() throws IOException {
+        if (borrowSeq < borrowings.size() || reservationSeq < reservations.size() || receiptSeq < receipts.size())
+            throw new IOException("Stored counters are behind the saved transactions");
+        for (BorrowingRecord loan : borrowings.values()) {
+            DigitalReceipt receipt = receipts.get(loan.getReceiptNo());
+            if (receipt == null || !students.containsKey(loan.getStudentId()) || !books.containsKey(loan.getBookId())
+                    || !loan.getStudentId().equals(receipt.getStudentId())
+                    || !loan.getBookId().equals(receipt.getBookId()))
+                throw new IOException("Missing or inconsistent loan, receipt, student or book");
+        }
+        for (Reservation hold : reservations.values()) {
+            if (!students.containsKey(hold.getStudentId()) || !books.containsKey(hold.getBookId()))
+                throw new IOException("Missing student or book for a reservation");
+        }
+    }
+
+    private static boolean storedFlag(String value) {
+        if ("true".equalsIgnoreCase(value)) return true;
+        if ("false".equalsIgnoreCase(value)) return false;
+        throw new IllegalArgumentException("Expected a true/false value.");
     }
 
     private void loadStudent(String[] p) {
@@ -104,7 +127,7 @@ public class LibraryService {
                 p.length > 1 ? p[1] : "",
                 p.length > 2 ? p[2] : "",
                 p.length > 3 ? p[3] : "",
-                p.length > 4 && "true".equalsIgnoreCase(p[4]),
+                p.length > 4 && storedFlag(p[4]),
                 p.length > 5 ? p[5] : "");
         students.put(s.getStudentId(), s);
     }
@@ -131,8 +154,8 @@ public class LibraryService {
         r.setBookId(p.length > 3 ? p[3] : "");
         r.setBorrowDate(p.length > 4 ? p[4] : "");
         r.setDueDate(p.length > 5 ? p[5] : "");
-        r.setExtended(p.length > 6 && "true".equalsIgnoreCase(p[6]));
-        r.setLost(p.length > 13 && "true".equalsIgnoreCase(p[13]));
+        r.setExtended(p.length > 6 && storedFlag(p[6]));
+        r.setLost(p.length > 13 && storedFlag(p[13]));
         r.setLostDate(p.length > 15 ? p[15] : "");
         r.setReturnDate(p.length > 7 ? p[7] : "");
         r.setStatus(BorrowingRecord.statusFromString(p.length > 8 ? p[8] : "ACTIVE"));
@@ -141,14 +164,14 @@ public class LibraryService {
         r.setOverduePenalty(p.length > 11 ? parseIntSafe(p[11]) : 0);
         r.setReceiptNo(p.length > 12 ? p[12] : "");
         r.setLostPenalty(p.length > 14 ? parseIntSafe(p[14]) : 0);
-        r.setPaidLost(p.length > 16 && "true".equalsIgnoreCase(p[16]));
-        r.setOverduePaid(p.length > 18 && "true".equalsIgnoreCase(p[18]));
-        r.setDamagePaid(p.length > 19 && "true".equalsIgnoreCase(p[19]));
+        r.setPaidLost(p.length > 16 && storedFlag(p[16]));
+        r.setOverduePaid(p.length > 18 && storedFlag(p[18]));
+        r.setDamagePaid(p.length > 19 && storedFlag(p[19]));
         if (p.length > 20) r.recordSettlementHistory(p[20]);
         r.setReturnRequestDate(p.length > 21 ? p[21] : "");
         r.setPenaltyReason(p.length > 22 ? p[22] : "");
         r.setOtherPenalty(p.length > 23 ? parseIntSafe(p[23]) : 0);
-        r.setOtherPaid(p.length > 24 && "true".equalsIgnoreCase(p[24]));
+        r.setOtherPaid(p.length > 24 && storedFlag(p[24]));
         r.setPenaltyAssessedDate(p.length > 25 ? p[25] : "");
         r.setDailyFeePaidThrough(p.length > 26 ? p[26] : "");
         r.setDailyFeeBalance(p.length > 27 ? parseIntSafe(p[27]) : 0);
@@ -176,7 +199,7 @@ public class LibraryService {
         r.setExpiryDate(p.length > 5 ? p[5] : "");
         r.setStatus(Reservation.statusFromString(p.length > 6 ? p[6] : "ACTIVE"));
         r.setExpiredPenalty(p.length > 7 ? parseIntSafe(p[7]) : 0);
-        r.setPaidExpired(p.length > 8 && "true".equalsIgnoreCase(p[8]));
+        r.setPaidExpired(p.length > 8 && storedFlag(p[8]));
         if (p.length > 9) r.setSettlementHistory(p[9]);
         reservations.put(r.getReservationId(), r);
     }
@@ -203,7 +226,7 @@ public class LibraryService {
         reservationSeq = p.length > 3 ? parseIntSafe(p[3]) : 0;
     }
 
-    /** Re-serialise every record to data/library-data.txt. */
+    /** Save all records and ID counters as one snapshot. */
     public synchronized void persist() {
         StringBuilder sb = new StringBuilder();
         sb.append("# Online Library System - persistent data file\n");
@@ -229,7 +252,7 @@ public class LibraryService {
         try {
             storage.saveAll(sb);
         } catch (IOException e) {
-            System.err.println("[FileStorage] Failed to save data: " + e.getMessage());
+            throw new java.io.UncheckedIOException("Cannot save library data: " + e.getMessage(), e);
         }
     }
 
@@ -776,18 +799,10 @@ public class LibraryService {
         if (!rec.getStudentId().equals(studentId)) {
             return error(res, "This borrowing record does not belong to your account.");
         }
-        if (rec.getStatus() != BorrowingRecord.Status.ACTIVE) {
-            return error(res, "Only active borrowings can be extended.");
-        }
-        if (!borrowingPolicy.canExtend(rec)) {
-            return error(res, "This borrowing has already been extended once. "
-                    + "Further extensions are not allowed.");
-        }
-        if (penaltyPolicy.overdueDays(rec, LocalDate.now()) > borrowingPolicy.extensionDays())
-            return error(res, "The extension window has passed. The book is more than 2 days overdue.");
+        String reason = borrowingPolicy.extensionRejection(rec, penaltyPolicy, LocalDate.now());
+        if (reason != null) return error(res, reason);
         // Extend the current due date.
-        LocalDate newDue = parseDate(rec.getBorrowDate()).plusDays(
-                borrowingPolicy.initialDays() + borrowingPolicy.extensionDays());
+        LocalDate newDue = borrowingPolicy.extendedDueDate(rec);
         rec.setDueDate(newDue.format(DateTimeFormatter.ISO_DATE));
         rec.setExtended(true);
 
@@ -1286,6 +1301,9 @@ public class LibraryService {
         v.put("originalDueDate", r.getOriginalDueDate());
         v.put("extendedDueDate", r.isExtended() ? r.getDueDate() : "");
         v.put("extended", r.isExtended());
+        String rejection = borrowingPolicy.extensionRejection(r, penaltyPolicy, LocalDate.now());
+        v.put("extensionRejection", rejection);
+        if (rejection == null) v.put("extensionPreview", borrowingPolicy.extendedDueDate(r).toString());
         v.put("returnDate", r.getReturnDate());
         v.put("returnRequestDate", r.getReturnRequestDate());
         v.put("status", r.getStatus().name());
@@ -1567,8 +1585,8 @@ public class LibraryService {
                 continue;
             }
             int used = allocated.getOrDefault(bookId, 0) + held.getOrDefault(bookId, 0);
-            if (used < book.getTotalCopies()
-                    && borrowingBlockedReason(reservation.getStudentId()) == null) {
+            if (reservationPolicy.canPromote(book.getTotalCopies() - used,
+                    () -> borrowingBlockedReason(reservation.getStudentId()) == null)) {
                 reservation.setExpiryDate(reservationPolicy.expiryDate(LocalDate.now()).toString());
                 reservation.setStatus(Reservation.Status.ACTIVE);
                 held.merge(bookId, 1, Integer::sum);

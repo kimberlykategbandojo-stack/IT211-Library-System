@@ -433,13 +433,13 @@
       <ul>
         <li>A digital receipt is generated automatically after every successful borrowing transaction.</li>
         <li>Each receipt contains a unique receipt number, your Student ID, your Full Name, the book title and author, the borrowing date and time, the due date, the borrowing duration, and the transaction status.</li>
-        <li>Receipts are saved permanently to <code>data/library-data.txt</code> and remain accessible through your profile and transaction history after closing the receipt screen, signing out, or restarting the application.</li>
+        <li>Receipts are saved permanently to <code>data/library-data.csv</code> and remain accessible through your profile and transaction history after closing the receipt screen, signing out, or restarting the application.</li>
         <li>Closing a receipt in the browser does not delete the receipt.</li>
       </ul>
 
       <h3>8. Data Persistence and Privacy</h3>
       <ul>
-        <li>All account and transaction records are stored locally in <code>data/library-data.txt</code> on the computer running the server.</li>
+        <li>All account and transaction records are stored locally in <code>data/library-data.csv</code> on the computer running the server.</li>
         <li>No data is transmitted to any external server. The application is designed for offline use on a single computer.</li>
         <li>Because authentication relies on Student ID only (no password), this system is intended for educational demonstration and should not be deployed in a production environment without additional security controls.</li>
       </ul>
@@ -466,7 +466,7 @@
 <footer class="footer">
   <div class="container">
     <span>&copy; Online Library System</span>
-    <span class="footer-note">All records are saved locally to <code>data/library-data.txt</code></span>
+    <span class="footer-note">All records are saved locally to <code>data/library-data.csv</code></span>
   </div>
 </footer>
 

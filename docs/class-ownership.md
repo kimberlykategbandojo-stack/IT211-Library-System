@@ -7,7 +7,7 @@ Each team member is responsible for implementing and being able to explain their
 | `LibraryServer`, `ApiHandler`, `StaticHandler`, `JsonUtil`, and `JsonUtil.ValueWriter` | Kimberly Kate G. Bandojo, Andrei V. Lotivio |
 | `LibraryConsole` | Kimberly Kate G. Bandojo, Maricar G. Dedase |
 | `LibraryService` | Kimberly Kate G. Bandojo, Maricar G. Dedase |
-| `FileStorage` | Maricar G. Dedase, Ana Maria Noreen E. Goyal |
+| `LibraryStorage`, `FileStorage`, `CsvSnapshot` | Maricar G. Dedase, Ana Maria Noreen E. Goyal |
 | `Student` | Charles Angelo E. Golde, Ruth G. Bonayon |
 | `Book` | Ruth G. Bonayon, Andrei V. Lotivio |
 | `BorrowingRecord` | Ruth G. Bonayon, Kimberly Kate G. Bandojo |

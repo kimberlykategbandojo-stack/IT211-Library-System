@@ -16,10 +16,12 @@ public class LibraryConsole {
     }
 
     public static void main(String[] args) {
-        LibraryService service = new LibraryService(new FileStorage());
         try (Scanner input = new Scanner(System.in)) {
+            LibraryService service = new LibraryService(new FileStorage());
             LibraryConsole app = new LibraryConsole(input, service);
             app.run();
+        } catch (java.io.UncheckedIOException ex) {
+            System.err.println(ex.getMessage());
         }
     }
 

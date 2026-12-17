@@ -10,7 +10,7 @@ public class LibraryConsole {
     private final LibraryService service;
     private String studentId;
 
-    private LibraryConsole(Scanner input, LibraryService service) {
+    LibraryConsole(Scanner input, LibraryService service) {
         this.input = input;
         this.service = service;
     }
@@ -19,75 +19,83 @@ public class LibraryConsole {
         LibraryService service = new LibraryService(new FileStorage());
         try (Scanner input = new Scanner(System.in)) {
             LibraryConsole app = new LibraryConsole(input, service);
-            if (app.signIn()) app.runMenu();
+            app.run();
+        }
+    }
+
+    /** After an invalid action, return to sign-in or the menu for the current student. */
+    void run() {
+        while (true) {
+            try {
+                if (studentId == null) {
+                    if (!signIn()) return;
+                } else if (!runMenu()) {
+                    System.out.println("Goodbye.");
+                    return;
+                }
+            } catch (IllegalArgumentException | IllegalStateException ex) {
+                System.out.println("Error: " + ex.getMessage());
+            } catch (java.util.NoSuchElementException endOfInput) {
+                return;
+            }
         }
     }
 
     private boolean signIn() {
-        while (true) {
-            System.out.println("=== Online Library ===");
-            System.out.println("1. Log in\n2. Register\n0. Exit");
-            String choice = prompt("Choose an option: ");
-            if ("0".equals(choice)) return false;
+        System.out.println("=== Online Library ===");
+        System.out.println("1. Log in\n2. Register\n0. Exit");
+        String choice = prompt("Choose an option: ");
+        if ("0".equals(choice)) return false;
 
-            Map<String, Object> account;
-            if ("1".equals(choice)) {
-                account = service.loginStudent(prompt("Student ID (8 digits): "));
-            } else if ("2".equals(choice)) {
-                String id = prompt("Student ID (8 digits): ");
-                String name = prompt("Full name: ");
-                String phone = prompt("Phone number: ");
-                account = service.registerConsoleStudent(id, name, phone);
-            } else {
-                System.out.println("Choose 1, 2, or 0.\n");
-                continue;
-            }
-
-            if (!successful(account)) {
-                showResult(account);
-                System.out.println();
-                continue;
-            }
-            studentId = String.valueOf(account.get("studentId"));
-            System.out.println("Welcome, " + account.get("fullName") + ".");
-            return true;
+        Map<String, Object> account;
+        if ("1".equals(choice)) {
+            account = service.loginStudent(prompt("Student ID (8 digits): "));
+        } else if ("2".equals(choice)) {
+            String id = prompt("Student ID (8 digits): ");
+            String name = prompt("Full name: ");
+            String phone = prompt("Phone number: ");
+            account = service.registerConsoleStudent(id, name, phone);
+        } else {
+            throw new IllegalArgumentException("Choose 1, 2, or 0.");
         }
+
+        checkResult(account);
+        studentId = String.valueOf(account.get("studentId"));
+        System.out.println("Welcome, " + account.get("fullName") + ".");
+        return true;
     }
 
-    private void runMenu() {
-        boolean running = true;
-        while (running) {
-            System.out.println("\n=== Library Menu ===");
-            System.out.println("1. Browse/search books");
-            System.out.println("2. Borrow a book");
-            System.out.println("3. Reserve a book / join waitlist");
-            System.out.println("4. View my active loans");
-            System.out.println("5. Return a book");
-            System.out.println("6. Extend a loan");
-            System.out.println("7. View/cancel reservations or pick up a held book");
-            System.out.println("8. View receipts");
-            System.out.println("9. View transaction history");
-            System.out.println("10. View penalties");
-            System.out.println("11. View my profile");
-            System.out.println("0. Exit");
-            String choice = prompt("Choose an option: ");
-            switch (choice) {
-                case "1": browseBooks(); break;
-                case "2": borrowBook(); break;
-                case "3": reserveBook(); break;
-                case "4": showRows("Active loans", service.getBorrowedBooks(studentId)); break;
-                case "5": returnBook(); break;
-                case "6": extendLoan(); break;
-                case "7": reservations(); break;
-                case "8": showRows("Receipts", service.getReceipts(studentId)); break;
-                case "9": showRows("Transaction history", service.getTransactionHistory(studentId)); break;
-                case "10": penalties(); break;
-                case "11": showResult(service.getProfile(studentId)); break;
-                case "0": running = false; break;
-                default: System.out.println("Invalid option.");
-            }
+    private boolean runMenu() {
+        System.out.println("\n=== Library Menu ===");
+        System.out.println("1. Browse/search books");
+        System.out.println("2. Borrow a book");
+        System.out.println("3. Reserve a book / join waitlist");
+        System.out.println("4. View my active loans");
+        System.out.println("5. Return a book");
+        System.out.println("6. Extend a loan");
+        System.out.println("7. View/cancel reservations or pick up a held book");
+        System.out.println("8. View receipts");
+        System.out.println("9. View transaction history");
+        System.out.println("10. View penalties");
+        System.out.println("11. View my profile");
+        System.out.println("0. Exit");
+        String choice = prompt("Choose an option: ");
+        switch (choice) {
+            case "1": browseBooks(); break;
+            case "2": borrowBook(); break;
+            case "3": reserveBook(); break;
+            case "4": showRows("Active loans", service.getBorrowedBooks(studentId)); break;
+            case "5": returnBook(); break;
+            case "6": extendLoan(); break;
+            case "7": reservations(); break;
+            case "8": showRows("Receipts", service.getReceipts(studentId)); break;
+            case "9": showRows("Transaction history", service.getTransactionHistory(studentId)); break;
+            case "10": penalties(); break;
+            case "11": showResult(service.getProfile(studentId)); break;
+            case "0": return false;
+            default: throw new IllegalArgumentException("Choose a number from 0 to 11.");
         }
-        System.out.println("Goodbye.");
+        return true;
     }
 
     private void browseBooks() {
@@ -112,13 +120,16 @@ public class LibraryConsole {
 
     private void reserveBook() {
         browseBooks();
-        showResult(service.createReservation(studentId, prompt("Book ID to reserve: ")));
+        showResult(service.reserveOrThrow(studentId, prompt("Book ID to reserve: ")));
     }
 
     private void returnBook() {
         showRows("Active loans", service.getBorrowedBooks(studentId));
         String recordId = prompt("Borrowing record ID to return: ");
         String damage = prompt("Condition (none, minor, moderate, severe): ");
+        if (!List.of("none", "minor", "moderate", "severe").contains(damage.toLowerCase(java.util.Locale.ROOT))) {
+            throw new IllegalArgumentException("Choose none, minor, moderate, or severe.");
+        }
         showResult(service.returnBook(studentId, recordId, damage));
     }
 
@@ -138,6 +149,8 @@ public class LibraryConsole {
         } else if ("pickup".equals(action)) {
             showResult(service.borrowReservedBook(studentId,
                     prompt("Active reservation ID to pick up: ")));
+        } else if (!action.isEmpty()) {
+            throw new IllegalArgumentException("Enter cancel, pickup, or leave the action blank.");
         }
     }
 
@@ -157,13 +170,17 @@ public class LibraryConsole {
     }
 
     private static void showResult(Map<String, Object> result) {
+        checkResult(result);
         Object message = result.get("message");
         if (message != null) System.out.println(message);
         else System.out.println(result);
     }
 
-    private static boolean successful(Map<String, Object> result) {
-        return Boolean.TRUE.equals(result.get("success"));
+    // Route service errors returned as maps through the same menu handler as exceptions.
+    private static void checkResult(Map<String, Object> result) {
+        if (Boolean.FALSE.equals(result.get("success"))) {
+            throw new IllegalArgumentException(String.valueOf(result.get("message")));
+        }
     }
 
     private String prompt(String label) {

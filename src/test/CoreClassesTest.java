@@ -18,6 +18,7 @@ public class CoreClassesTest {
         testLibraryServiceFlow();
         testStandardPolicyDurations();
         testReservationQueue();
+        testMenuRecovery();
         testQueueCapacityEdgeCases();
         testDamageAssessmentVariants();
         testStaffReturnWorkflow();
@@ -226,6 +227,35 @@ public class CoreClassesTest {
         Map<String, Object> settled = (Map<String, Object>) service.getTransactionHistory(studentId).stream()
                 .filter(row -> recordId.equals(row.get("recordId"))).findFirst().orElseThrow();
         assertEquals("Paid", settled.get("paymentStatus"));
+    }
+
+    /** Exercises sign-in errors, rejected reservations, and a valid menu action in one session. */
+    private static void testMenuRecovery() {
+        LibraryService service = new LibraryService(new MemoryStorage());
+        String id = "20261002";
+        service.registerStudent(id, "Ruth Gonzales", "09123456789", true);
+        String commands = "x\n1\nabc\n1\n" + id + "\ninvalid\n"
+                + "3\n\n\nunknown\n3\n\n\nB001\n3\n\n\nB001\n"
+                + "3\n\n\nB002\n3\n\n\nB003\n4\n0\n";
+        java.io.PrintStream original = System.out;
+        java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream();
+        try (java.util.Scanner input = new java.util.Scanner(commands);
+             java.io.PrintStream capture = new java.io.PrintStream(output)) {
+            System.setOut(capture);
+            new LibraryConsole(input, service).run();
+        } finally {
+            System.setOut(original);
+        }
+        String log = output.toString();
+        assertTrue(log.contains("Error: Choose 1, 2, or 0."));
+        assertTrue(log.contains("Error: Student ID Number must be exactly 8 digits"));
+        assertTrue(log.contains("Error: Choose a number from 0 to 11."));
+        assertTrue(log.contains("Error: Book not found."));
+        assertTrue(log.contains("Error: You have already reserved this book."));
+        assertTrue(log.contains("Error: You have reached the reservation limit of 2"));
+        assertTrue(log.contains("Active loans:"));
+        assertTrue(log.contains("Goodbye."));
+        assertEquals(2, service.getReservations(id).size());
     }
 
     private static void testReservationQueue() {

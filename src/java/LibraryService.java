@@ -811,37 +811,51 @@ public class LibraryService {
     // =====================================================================
     //  Reservations
     // =====================================================================
-    public synchronized Map<String, Object> createReservation(String studentId, String bookId) {
+    // Keep the existing response format for web clients.
+    public Map<String, Object> createReservation(String studentId, String bookId) {
+        try {
+            return reserveOrThrow(studentId, bookId);
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            return error(new LinkedHashMap<>(), ex.getMessage());
+        }
+    }
+
+    /**
+     * Requests a hold or a place on the waitlist.
+     * @throws IllegalArgumentException if the student or book is unknown
+     * @throws IllegalStateException if the request violates a reservation rule
+     */
+    public synchronized Map<String, Object> reserveOrThrow(String studentId, String bookId) {
         Map<String, Object> res = new LinkedHashMap<>();
         Student s = students.get(studentId);
-        if (s == null) return error(res, "Student not found.");
+        if (s == null) throw new IllegalArgumentException("Student not found.");
         Book b = books.get(bookId);
-        if (b == null) return error(res, "Book not found.");
+        if (b == null) throw new IllegalArgumentException("Book not found.");
 
         // Refresh reservation expiries first.
         checkAndExpireReservations();
 
         // Block users with unreturned overdue books or unpaid penalties.
         String blockReason = borrowingBlockedReason(studentId);
-        if (blockReason != null) return error(res, blockReason);
+        if (blockReason != null) throw new IllegalStateException(blockReason);
 
         if (b.getTotalCopies() == 0) {
-            return error(res, "This book has no remaining copies.");
+            throw new IllegalStateException("This book has no remaining copies.");
         }
 
-        if (countPendingReservations(studentId) >= reservationPolicy.maxActiveReservations()) {
-            return error(res, "You have reached the reservation limit of "
-                    + reservationPolicy.maxActiveReservations() + " pending requests. "
-                    + "Please cancel a request or pick up a held book first.");
-        }
-
-        // Prevent same student from reserving the same book twice
+        // Report a pending duplicate even when the student has reached the limit.
         for (Reservation r : reservations.values()) {
             if (r.getStudentId().equals(studentId)
                     && r.getBookId().equals(bookId)
                     && r.isPending()) {
-                return error(res, "You have already reserved this book.");
+                throw new IllegalStateException("You have already reserved this book.");
             }
+        }
+
+        if (countPendingReservations(studentId) >= reservationPolicy.maxActiveReservations()) {
+            throw new IllegalStateException("You have reached the reservation limit of "
+                    + reservationPolicy.maxActiveReservations() + " pending requests. "
+                    + "Please cancel a request or pick up a held book first.");
         }
 
         String reservationId = nextReservationId();

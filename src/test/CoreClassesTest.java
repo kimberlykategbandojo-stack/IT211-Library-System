@@ -19,6 +19,8 @@ public class CoreClassesTest {
         testStandardPolicyDurations();
         testReservationQueue();
         testMenuRecovery();
+        testConsoleJourney();
+        testBlockedWaiter();
         testQueueCapacityEdgeCases();
         testDamageAssessmentVariants();
         testStaffReturnWorkflow();
@@ -258,6 +260,53 @@ public class CoreClassesTest {
         assertEquals(2, service.getReservations(id).size());
     }
 
+    private static void testConsoleJourney() {
+        LibraryService service = new LibraryService(new MemoryStorage());
+        String id = "20261001";
+        String commands = "2\n" + id + "\nTest Reader\n1234567\n"
+                + "2\n1984\nFiction\nB001\n6\nBRW-00001\n"
+                + "3\nBrave\nFiction\nB002\n7\ninvalid\n7\ncancel\nRSV-00001\n"
+                + "5\nBRW-00001\ninvalid\n5\nBRW-00001\nnone\n8\n9\n10\n11\n0\n";
+        java.io.PrintStream original = System.out;
+        java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream();
+        try (java.util.Scanner input = new java.util.Scanner(commands);
+             java.io.PrintStream capture = new java.io.PrintStream(output)) {
+            System.setOut(capture);
+            new LibraryConsole(input, service).run();
+        } finally {
+            System.setOut(original);
+        }
+        String log = output.toString();
+        for (String message : List.of("Welcome, Test Reader", "Borrowing extended", "Error: Enter cancel",
+                "Error: Choose none", "Receipts:", "Transaction history:", "Penalties:", "Goodbye.")) {
+            assertTrue(log.contains(message));
+        }
+        assertEquals("CANCELED", service.getReservations(id).get(0).get("status"));
+        assertEquals("PENDING_RETURN", service.getBorrowedBooks(id).get(0).get("status"));
+    }
+
+    /** The first waiter incurs a fee on another loan before the requested copy returns. */
+    private static void testBlockedWaiter() {
+        LibraryService service = new LibraryService(new MemoryStorage());
+        String owner = "20261001", first = "20261002", second = "20261003";
+        for (String id : List.of(owner, first, second)) {
+            service.registerStudent(id, "Test Reader", "1234567", true);
+        }
+        String loan = (String) service.borrowBook(owner, "B002").get("recordId");
+        String other = (String) service.borrowBook(first, "B001").get("recordId");
+        service.reserveOrThrow(first, "B002");
+        String hold = (String) service.reserveOrThrow(second, "B002").get("reservationId");
+        service.requestReturn(first, other);
+        service.confirmReturn(other, "minor", "", "", "Tester");
+        service.requestReturn(owner, loan);
+        service.confirmReturn(loan, "none", "", "", "Tester");
+        assertEquals("ACTIVE", service.getReservations(second).get(0).get("status"));
+        assertEquals(1, service.getReservations(first).get(0).get("queuePosition"));
+        service.confirmPenaltySettlement("damage", other, "Tester");
+        service.cancelReservation(second, hold);
+        assertEquals("ACTIVE", service.getReservations(first).get(0).get("status"));
+    }
+
     private static void testReservationQueue() {
         MemoryStorage storage = new MemoryStorage();
         LibraryService service = new LibraryService(storage);
@@ -329,6 +378,7 @@ public class CoreClassesTest {
 
         String expiredHold = hold;
         LocalDate today = LocalDate.now();
+        assertTrue(!new StandardReservationPolicy().hasExpired(today, today));
         storage.lines = storage.lines.stream()
                 .map(line -> line.startsWith("RESERVE|" + expiredHold + "|")
                         ? line.replace(today.toString(), today.minusDays(8).toString())
@@ -337,6 +387,10 @@ public class CoreClassesTest {
                 .toList();
         service = new LibraryService(storage);
         assertEquals("EXPIRED", service.getReservations(first).get(1).get("status"));
+        assertEquals(50, service.getReservations(first).get(1).get("expiredPenalty"));
+        assertTrue(service.borrowingBlockedReason(first).contains("expired"));
+        assertEquals(true, service.confirmPenaltySettlement("expired", expiredHold, "Tester").get("success"));
+        assertEquals(null, service.borrowingBlockedReason(first));
         assertEquals("ACTIVE", service.getReservations(second).get(1).get("status"));
         String promoted = (String) service.getReservations(second).get(1).get("reservationId");
         String loan = (String) service.borrowReservedBook(second, promoted).get("recordId");
@@ -349,14 +403,26 @@ public class CoreClassesTest {
             String[] fields = FileStorage.splitRecord(line);
             if (fields.length > 5 && "BORROW".equals(fields[0]) && loan.equals(fields[1])) {
                 fields[4] = today.minusDays(6).toString();
-                fields[5] = today.minusDays(3).toString();
+                fields[5] = today.minusDays(2).toString();
                 return String.join("|", fields);
             }
             return line;
         }).toList();
         service = new LibraryService(storage);
+        assertEquals(false, service.confirmLost(loan, "Tester").get("success"));
+        assertEquals(false, service.borrowBook(second, "B001").get("success"));
+        assertEquals(false, service.createReservation(second, "B001").get("success"));
+        storage.lines = storage.lines.stream().map(line -> line.startsWith("BORROW|" + loan + "|")
+                ? line.replace(today.minusDays(2).toString(), today.minusDays(3).toString()) : line).toList();
+        service = new LibraryService(storage);
         assertEquals(1, ((List<?>) service.getStaffOverview().get("pendingLostConfirmations")).size());
         assertEquals(true, service.confirmLost(loan, "Test Librarian").get("success"));
+        assertEquals(false, service.confirmLost(loan, "Test Librarian").get("success"));
+        String saved = storage.lines.stream().filter(line -> line.startsWith("BORROW|" + loan + "|"))
+                .findFirst().orElseThrow();
+        String[] fields = FileStorage.splitRecord(saved);
+        assertEquals("60", fields[11]);
+        assertEquals("1000", fields[14]);
         assertEquals(0, ((List<?>) service.getStaffOverview().get("pendingLostConfirmations")).size());
         assertEquals("CANCELED", service.getReservations(third).get(0).get("status"));
         assertEquals(false, service.createReservation(third, "B002").get("success"));

@@ -1,6 +1,7 @@
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /** Dependency-free tests for the library's core classes and validation. */
 public class CoreClassesTest {
@@ -384,7 +385,7 @@ public class CoreClassesTest {
                         ? line.replace(today.toString(), today.minusDays(8).toString())
                               .replace(today.plusDays(7).toString(), today.minusDays(1).toString())
                         : line)
-                .toList();
+                .collect(Collectors.toUnmodifiableList());
         service = new LibraryService(storage);
         assertEquals("EXPIRED", service.getReservations(first).get(1).get("status"));
         assertEquals(50, service.getReservations(first).get(1).get("expiredPenalty"));
@@ -407,13 +408,13 @@ public class CoreClassesTest {
                 return String.join("|", fields);
             }
             return line;
-        }).toList();
+        }).collect(Collectors.toUnmodifiableList());
         service = new LibraryService(storage);
         assertEquals(false, service.confirmLost(loan, "Tester").get("success"));
         assertEquals(false, service.borrowBook(second, "B001").get("success"));
         assertEquals(false, service.createReservation(second, "B001").get("success"));
         storage.lines = storage.lines.stream().map(line -> line.startsWith("BORROW|" + loan + "|")
-                ? line.replace(today.minusDays(2).toString(), today.minusDays(3).toString()) : line).toList();
+                ? line.replace(today.minusDays(2).toString(), today.minusDays(3).toString()) : line).collect(Collectors.toUnmodifiableList());
         service = new LibraryService(storage);
         assertEquals(1, ((List<?>) service.getStaffOverview().get("pendingLostConfirmations")).size());
         assertEquals(true, service.confirmLost(loan, "Test Librarian").get("success"));

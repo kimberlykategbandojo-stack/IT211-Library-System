@@ -10,6 +10,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.BiConsumer;
@@ -1086,7 +1087,7 @@ public class LibraryService {
         overview.put("books", listBooks(null, null));
         overview.put("borrowings", loanViews);
         overview.put("pendingReturns", loanViews.stream()
-                .filter(v -> BorrowingRecord.Status.PENDING_RETURN.name().equals(v.get("status"))).toList());
+                .filter(v -> BorrowingRecord.Status.PENDING_RETURN.name().equals(v.get("status"))).collect(Collectors.toUnmodifiableList()));
         overview.put("reservations", reservationViews);
         overview.put("penalties", getStaffPenalties());
         overview.put("metrics", Map.of(
@@ -1095,7 +1096,7 @@ public class LibraryService {
                 "overdueBorrowings", overdueCount,
                 "activeReservations", activeReservationCount,
                 "waitingReservations", waitingCount));
-        overview.put("pendingLostConfirmations", loanViews.stream().filter(v -> "ACTIVE".equals(v.get("status")) && ((Number)v.get("overdueDays")).intValue() >= 3).toList());
+        overview.put("pendingLostConfirmations", loanViews.stream().filter(v -> "ACTIVE".equals(v.get("status")) && ((Number)v.get("overdueDays")).intValue() >= 3).collect(Collectors.toUnmodifiableList()));
         return overview;
     }
 
@@ -1492,37 +1493,38 @@ public class LibraryService {
             BorrowingRecord rec = borrowings.get(relatedId);
             if (rec == null) return error(res, "Borrowing record not found.");
             switch (kind) {
-                case "overdue" -> {
+                case "overdue":
                     if (rec.getStatus() == BorrowingRecord.Status.ACTIVE
                             || rec.getStatus() == BorrowingRecord.Status.PENDING_RETURN)
                         return error(res, "The book must be returned or confirmed lost before settling its final overdue penalty.");
                     if (rec.isOverduePaid()) return error(res, "This penalty is already settled.");
                     if (rec.getOverduePenalty() <= 0) return error(res, "This record has no overdue penalty.");
                     rec.freezeDailyFee(LocalDate.now()); rec.setOverduePaid(true);
-                }
-                case "damage" -> {
+                    break;
+                case "damage":
                     if (rec.isDamagePaid()) return error(res, "This penalty is already settled.");
                     if (rec.getDamagePenalty() <= 0) return error(res, "This record has no damage penalty.");
                     rec.freezeDailyFee(LocalDate.now()); rec.setDamagePaid(true);
-                }
-                case "other" -> {
+                    break;
+                case "other":
                     if (rec.isOtherPaid()) return error(res, "This penalty is already settled.");
                     if (rec.getOtherPenalty() <= 0) return error(res, "This record has no other penalty.");
                     rec.freezeDailyFee(LocalDate.now()); rec.setOtherPaid(true);
-                }
-                case "daily" -> {
+                    break;
+                case "daily":
                     if (rec.currentDailyUnpaidFee(LocalDate.now()) <= 0)
                         return error(res, "There is no daily unpaid fee to settle.");
                     rec.setDailyFeeBalance(0);
                     rec.setDailyFeePaidThrough(date);
-                }
-                case "lost" -> {
+                    break;
+                case "lost":
                     if (!rec.isLost() || rec.getLostPenalty() <= 0) return error(res, "This record has no lost-book penalty.");
                     if (rec.isPaidLost()) return error(res, "This penalty is already settled.");
                     rec.freezeDailyFee(LocalDate.now());
                     rec.setPaidLost(true);
-                }
-                default -> { return error(res, "Unknown penalty type."); }
+                    break;
+                default:
+                    return error(res, "Unknown penalty type.");
             }
             rec.recordSettlement(kind, staffName, date);
         }

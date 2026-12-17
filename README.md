@@ -99,10 +99,10 @@ My Borrowed Books shows the proposed due date on the Extend button. The service 
 - `docs/proposal.md`: project scope, features, design, workflows, and limitations
 - `docs/1.05-CRC-Cards.md`: CRC cards for the implemented Java classes and interfaces
 - `docs/class-ownership.md`: team ownership of the Java classes and interfaces
-- `diagram/LS_Class_Diagram.drawio`: class diagram
+- [Class diagram](diagram/LS_Class_Diagram.drawio)
 - `diagram/LS_Flowchart.drawio`: workflow diagram
-- `diagram/LS_Sequence_Diagram.drawio`: sequence diagram
-- `diagram/LS_Use_Case.drawio`: use-case diagram
+- [Borrowing and return sequence](diagram/LS_Sequence_Diagram.drawio)
+- [Student and librarian use cases](diagram/LS_Use_Case.drawio)
 - `src/java/`: Java server, console, service, models, policies, and helpers
 - `src/web/`: student website and librarian dashboard
 - `data/library-data.csv`: local persistent data

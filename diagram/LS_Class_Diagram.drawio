@@ -1,540 +1,123 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<mxfile host="app.diagrams.net">
-  <diagram id="library-class-diagram" name="Class Diagram">
-    <mxGraphModel dx="3323" dy="2123" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2480" pageHeight="3300" math="0" shadow="0">
-      <root>
-        <mxCell id="0" />
-        <mxCell id="1" parent="0" />
-        <mxCell id="e_server_service" edge="1" parent="1" source="server" style="rounded=0;html=1;strokeColor=#555555;fontSize=12;endArrow=none;exitX=0.50000000;exitY=1.00000000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000000;entryY=0.00000000;entryDx=0;entryDy=0;entryPerimeter=0;labelBackgroundColor=#ffffff;" target="service" value="uses service">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="50" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_server_service_mult_0" connectable="0" parent="e_server_service" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=13;fontStyle=1;labelBackgroundColor=none;" value="1" vertex="1">
-          <mxGeometry relative="1" x="-1" as="geometry">
-            <mxPoint x="14" y="22" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_server_service_mult_1" connectable="0" parent="e_server_service" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=13;fontStyle=1;labelBackgroundColor=none;" value="1" vertex="1">
-          <mxGeometry relative="1" x="1" as="geometry">
-            <mxPoint x="14" y="-22" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_server_storage" edge="1" parent="1" source="server" style="rounded=0;html=1;strokeColor=#555555;fontSize=12;endArrow=none;exitX=1.00000000;exitY=0.45454545;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.00000000;entryY=0.23809524;entryDx=0;entryDy=0;entryPerimeter=0;labelBackgroundColor=#ffffff;" target="storage" value="uses storage">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint y="-12" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_server_storage_mult_0" connectable="0" parent="e_server_storage" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=13;fontStyle=1;labelBackgroundColor=none;" value="1" vertex="1">
-          <mxGeometry relative="1" x="-1" as="geometry">
-            <mxPoint x="22" y="-14" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_server_storage_mult_1" connectable="0" parent="e_server_storage" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=13;fontStyle=1;labelBackgroundColor=none;" value="1" vertex="1">
-          <mxGeometry relative="1" x="1" as="geometry">
-            <mxPoint x="-22" y="-14" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_server_api" edge="1" parent="1" source="server" style="rounded=0;html=1;strokeColor=#555555;fontSize=12;dashed=1;endArrow=open;exitX=0.00000000;exitY=0.86363636;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.00000000;entryY=0.50000000;entryDx=0;entryDy=0;entryPerimeter=0;labelBackgroundColor=#ffffff;" target="api" value="wraps API handlers">
-          <mxGeometry relative="1" x="-0.5048" as="geometry">
-            <mxPoint y="-12" as="offset" />
-            <Array as="points">
-              <mxPoint x="455" y="240" />
-              <mxPoint x="455" y="470" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_static_http" edge="1" parent="1" source="static" style="rounded=0;html=1;strokeColor=#555555;fontSize=12;dashed=1;endArrow=block;endFill=0;exitX=0.50000000;exitY=1.00000000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000000;entryY=0.00000000;entryDx=0;entryDy=0;entryPerimeter=0;labelBackgroundColor=#ffffff;" target="http" value="implements">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="43" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_service_storage" edge="1" parent="1" source="service" style="rounded=0;html=1;strokeColor=#555555;fontSize=12;endArrow=none;exitX=1.00000000;exitY=0.02409639;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000000;entryY=1.00000000;entryDx=0;entryDy=0;entryPerimeter=0;labelBackgroundColor=#ffffff;" target="storage" value="persists data">
-          <mxGeometry relative="1" x="-0.1622" as="geometry">
-            <mxPoint y="-12" as="offset" />
-            <Array as="points">
-              <mxPoint x="1490" y="370" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_service_storage_mult_0" connectable="0" parent="e_service_storage" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=13;fontStyle=1;labelBackgroundColor=none;" value="1" vertex="1">
-          <mxGeometry relative="1" x="-1" as="geometry">
-            <mxPoint x="22" y="-14" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_service_storage_mult_1" connectable="0" parent="e_service_storage" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=13;fontStyle=1;labelBackgroundColor=none;" value="1" vertex="1">
-          <mxGeometry relative="1" x="1" as="geometry">
-            <mxPoint x="14" y="22" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_service_student" edge="1" parent="1" source="service" style="rounded=0;html=1;strokeColor=#555555;fontSize=12;endArrow=none;exitX=0.00000000;exitY=0.93975904;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000000;entryY=0.00000000;entryDx=0;entryDy=0;entryPerimeter=0;labelBackgroundColor=#ffffff;" target="student" value="students">
-          <mxGeometry relative="1" x="-0.3717" as="geometry">
-            <mxPoint y="-12" as="offset" />
-            <Array as="points">
-              <mxPoint x="185" y="1130" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_service_student_mult_0" connectable="0" parent="e_service_student" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=13;fontStyle=1;labelBackgroundColor=none;" value="1" vertex="1">
-          <mxGeometry relative="1" x="-1" as="geometry">
-            <mxPoint x="-22" y="-14" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_service_student_mult_1" connectable="0" parent="e_service_student" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=13;fontStyle=1;labelBackgroundColor=none;" value="0..*" vertex="1">
-          <mxGeometry relative="1" x="1" as="geometry">
-            <mxPoint x="14" y="-22" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_service_book" edge="1" parent="1" source="service" style="rounded=0;html=1;strokeColor=#555555;fontSize=12;endArrow=none;exitX=0.73437500;exitY=1.00000000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000000;entryY=0.00000000;entryDx=0;entryDy=0;entryPerimeter=0;labelBackgroundColor=#ffffff;" target="book" value="books">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="26" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_service_book_mult_0" connectable="0" parent="e_service_book" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=13;fontStyle=1;labelBackgroundColor=none;" value="1" vertex="1">
-          <mxGeometry relative="1" x="-1" as="geometry">
-            <mxPoint x="14" y="22" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_service_book_mult_1" connectable="0" parent="e_service_book" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=13;fontStyle=1;labelBackgroundColor=none;" value="0..*" vertex="1">
-          <mxGeometry relative="1" x="1" as="geometry">
-            <mxPoint x="14" y="-22" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_service_borrow" edge="1" parent="1" source="service" style="rounded=0;html=1;strokeColor=#555555;fontSize=12;endArrow=none;exitX=0.17187500;exitY=1.00000000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.76666667;entryY=0.00000000;entryDx=0;entryDy=0;entryPerimeter=0;labelBackgroundColor=#ffffff;" target="borrowing" value="borrowings">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint x="43" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_service_borrow_mult_0" connectable="0" parent="e_service_borrow" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=13;fontStyle=1;labelBackgroundColor=none;" value="1" vertex="1">
-          <mxGeometry relative="1" x="-1" as="geometry">
-            <mxPoint x="14" y="22" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_service_borrow_mult_1" connectable="0" parent="e_service_borrow" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=13;fontStyle=1;labelBackgroundColor=none;" value="0..*" vertex="1">
-          <mxGeometry relative="1" x="1" as="geometry">
-            <mxPoint x="14" y="-22" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_service_reserve" edge="1" parent="1" source="service" style="rounded=0;html=1;strokeColor=#555555;fontSize=12;endArrow=none;exitX=1.00000000;exitY=0.96385542;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.743;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;labelBackgroundColor=#ffffff;" target="reservation" value="reservations">
-          <mxGeometry relative="1" x="-0.3333" as="geometry">
-            <mxPoint y="-12" as="offset" />
-            <Array as="points">
-              <mxPoint x="1560" y="1150" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_service_reserve_mult_0" connectable="0" parent="e_service_reserve" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=13;fontStyle=1;labelBackgroundColor=none;" value="1" vertex="1">
-          <mxGeometry relative="1" x="-1" as="geometry">
-            <mxPoint x="22" y="-14" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_service_reserve_mult_1" connectable="0" parent="e_service_reserve" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=13;fontStyle=1;labelBackgroundColor=none;" value="0..*" vertex="1">
-          <mxGeometry relative="1" x="1" as="geometry">
-            <mxPoint x="14" y="-22" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_service_receipt" edge="1" parent="1" source="service" style="rounded=0;html=1;strokeColor=#555555;fontSize=12;endArrow=none;exitX=1.00000000;exitY=0.86746988;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.00000000;entryY=0.58558559;entryDx=0;entryDy=0;entryPerimeter=0;labelBackgroundColor=#ffffff;" target="receipt" value="receipts">
-          <mxGeometry relative="1" x="0.7433" as="geometry">
-            <mxPoint y="-12" as="offset" />
-            <Array as="points">
-              <mxPoint x="1680" y="1070" />
-              <mxPoint x="1680" y="2720" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_service_receipt_mult_0" connectable="0" parent="e_service_receipt" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=13;fontStyle=1;labelBackgroundColor=none;" value="1" vertex="1">
-          <mxGeometry relative="1" x="-1" as="geometry">
-            <mxPoint x="22" y="-14" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_service_receipt_mult_1" connectable="0" parent="e_service_receipt" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=13;fontStyle=1;labelBackgroundColor=none;" value="0..*" vertex="1">
-          <mxGeometry relative="1" x="1" as="geometry">
-            <mxPoint x="22" y="-14" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_student_borrow" edge="1" parent="1" source="student" style="rounded=0;html=1;strokeColor=#555555;fontSize=12;endArrow=none;exitX=1.00000000;exitY=0.29197080;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.00000000;entryY=0.15267176;entryDx=0;entryDy=0;entryPerimeter=0;labelBackgroundColor=#ffffff;" target="borrowing" value="studentId">
-          <mxGeometry relative="1" x="0.0548" as="geometry">
-            <mxPoint y="-12" as="offset" />
-            <Array as="points">
-              <mxPoint x="280" y="1420" />
-              <mxPoint x="290" y="1420" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_student_borrow_mult_0" connectable="0" parent="e_student_borrow" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=13;fontStyle=1;labelBackgroundColor=none;" value="1" vertex="1">
-          <mxGeometry relative="1" x="-1" as="geometry">
-            <mxPoint x="22" y="-14" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_student_borrow_mult_1" connectable="0" parent="e_student_borrow" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=13;fontStyle=1;labelBackgroundColor=none;" value="0..*" vertex="1">
-          <mxGeometry relative="1" x="0.9997" as="geometry">
-            <mxPoint x="-22" y="-14" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_book_borrow" edge="1" parent="1" source="book" style="rounded=0;html=1;strokeColor=#555555;fontSize=12;endArrow=none;exitX=0.00000000;exitY=0.19801980;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.00000000;entryY=0.15267176;entryDx=0;entryDy=0;entryPerimeter=0;labelBackgroundColor=#ffffff;" target="borrowing" value="bookId">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint y="-12" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_book_borrow_mult_0" connectable="0" parent="e_book_borrow" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=13;fontStyle=1;labelBackgroundColor=none;" value="1" vertex="1">
-          <mxGeometry relative="1" x="-1" as="geometry">
-            <mxPoint x="-22" y="-14" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_book_borrow_mult_1" connectable="0" parent="e_book_borrow" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=13;fontStyle=1;labelBackgroundColor=none;" value="0..*" vertex="1">
-          <mxGeometry relative="1" x="1" as="geometry">
-            <mxPoint x="22" y="-14" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_student_reserve" edge="1" parent="1" style="rounded=0;html=1;strokeColor=#555555;fontSize=12;endArrow=none;exitX=0.81578947;exitY=0.00000000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.284;entryY=0.002;entryDx=0;entryDy=0;entryPerimeter=0;labelBackgroundColor=#ffffff;" target="reservation" value="studentId">
-          <mxGeometry relative="1" x="-0.0035" as="geometry">
-            <mxPoint y="-12" as="offset" />
-            <Array as="points">
-              <mxPoint x="240" y="1225" />
-              <mxPoint x="1400" y="1225" />
-            </Array>
-            <mxPoint x="239.9999993" y="1340" as="sourcePoint" />
-            <mxPoint x="1397.9411774999996" y="1340" as="targetPoint" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_student_reserve_mult_0" connectable="0" parent="e_student_reserve" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=13;fontStyle=1;labelBackgroundColor=none;" value="1" vertex="1">
-          <mxGeometry relative="1" x="-1" as="geometry">
-            <mxPoint x="14" y="-22" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_student_reserve_mult_1" connectable="0" parent="e_student_reserve" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=13;fontStyle=1;labelBackgroundColor=none;" value="0..*" vertex="1">
-          <mxGeometry relative="1" x="0.996" as="geometry">
-            <mxPoint x="14" y="-22" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_book_reserve" edge="1" parent="1" source="book" style="rounded=0;html=1;strokeColor=#555555;fontSize=12;endArrow=none;exitX=1.00000000;exitY=0.19801980;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.00000000;entryY=0.20833333;entryDx=0;entryDy=0;entryPerimeter=0;labelBackgroundColor=#ffffff;" target="reservation" value="bookId">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint y="-12" as="offset" />
-            <Array as="points">
-              <mxPoint x="1310" y="1420" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_book_reserve_mult_0" connectable="0" parent="e_book_reserve" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=13;fontStyle=1;labelBackgroundColor=none;" value="1" vertex="1">
-          <mxGeometry relative="1" x="-1" as="geometry">
-            <mxPoint x="22" y="-14" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_book_reserve_mult_1" connectable="0" parent="e_book_reserve" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=13;fontStyle=1;labelBackgroundColor=none;" value="0..*" vertex="1">
-          <mxGeometry relative="1" x="1" as="geometry">
-            <mxPoint x="-22" y="-14" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_student_receipt" edge="1" parent="1" source="student" style="rounded=0;html=1;strokeColor=#555555;fontSize=12;endArrow=none;exitX=0.21052632;exitY=1.00000000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.00000000;entryY=0.58558559;entryDx=0;entryDy=0;entryPerimeter=0;labelBackgroundColor=#ffffff;" target="receipt" value="studentId / name snapshot">
-          <mxGeometry relative="1" x="0.6538" as="geometry">
-            <mxPoint y="-12" as="offset" />
-            <Array as="points">
-              <mxPoint x="130" y="2720" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_student_receipt_mult_0" connectable="0" parent="e_student_receipt" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=13;fontStyle=1;labelBackgroundColor=none;" value="1" vertex="1">
-          <mxGeometry relative="1" x="-1" as="geometry">
-            <mxPoint x="14" y="22" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_student_receipt_mult_1" connectable="0" parent="e_student_receipt" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=13;fontStyle=1;labelBackgroundColor=none;" value="0..*" vertex="1">
-          <mxGeometry relative="1" x="0.9995" as="geometry">
-            <mxPoint x="-22" y="-14" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_book_receipt" edge="1" parent="1" source="book" style="rounded=0;html=1;strokeColor=#555555;fontSize=12;endArrow=none;exitX=0.86666667;exitY=1.00000000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.00000000;entryY=0.13513514;entryDx=0;entryDy=0;entryPerimeter=0;labelBackgroundColor=#ffffff;" target="receipt" value="bookId / title snapshot">
-          <mxGeometry relative="1" x="0.8299" as="geometry">
-            <mxPoint y="-12" as="offset" />
-            <Array as="points">
-              <mxPoint x="1120" y="2504.86" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_book_receipt_mult_0" connectable="0" parent="e_book_receipt" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=13;fontStyle=1;labelBackgroundColor=none;" value="1" vertex="1">
-          <mxGeometry relative="1" x="-1" as="geometry">
-            <mxPoint x="14" y="22" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_book_receipt_mult_1" connectable="0" parent="e_book_receipt" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=13;fontStyle=1;labelBackgroundColor=none;" value="0..*" vertex="1">
-          <mxGeometry relative="1" x="0.9998" as="geometry">
-            <mxPoint x="22" y="-14" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_borrow_receipt" edge="1" parent="1" source="borrowing" style="rounded=0;html=1;strokeColor=#555555;fontSize=12;endArrow=none;exitX=0.13333333;exitY=1.00000000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.00000000;entryY=0.24774775;entryDx=0;entryDy=0;entryPerimeter=0;labelBackgroundColor=#ffffff;" target="receipt" value="receiptNo">
-          <mxGeometry relative="1" x="0.7368" as="geometry">
-            <mxPoint y="-12" as="offset" />
-            <Array as="points">
-              <mxPoint x="460" y="2558.92" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_borrow_receipt_mult_0" connectable="0" parent="e_borrow_receipt" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=13;fontStyle=1;labelBackgroundColor=none;" value="1" vertex="1">
-          <mxGeometry relative="1" x="-1" as="geometry">
-            <mxPoint x="14" y="22" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_borrow_receipt_mult_1" connectable="0" parent="e_borrow_receipt" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=13;fontStyle=1;labelBackgroundColor=none;" value="0..1" vertex="1">
-          <mxGeometry relative="1" x="0.9997" as="geometry">
-            <mxPoint x="-22" y="-14" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_server_static" edge="1" parent="1" source="server" style="rounded=0;html=1;strokeColor=#555555;fontSize=12;dashed=1;endArrow=open;exitX=0.00000000;exitY=0.22727273;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.00000000;entryY=0.40000000;entryDx=0;entryDy=0;entryPerimeter=0;labelBackgroundColor=#ffffff;" target="static" value="creates handler">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint y="-12" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_console_storage" edge="1" parent="1" source="console" style="rounded=0;html=1;strokeColor=#555555;fontSize=12;dashed=1;endArrow=open;exitX=0.00000000;exitY=0.50000000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.00000000;entryY=0.35714286;entryDx=0;entryDy=0;entryPerimeter=0;labelBackgroundColor=#ffffff;" target="storage" value="creates FileStorage">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint y="-12" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_service_validation" edge="1" parent="1" source="service" style="rounded=0;html=1;strokeColor=#555555;fontSize=12;dashed=1;endArrow=open;exitX=0.00000000;exitY=0.69277108;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.00000000;entryY=0.50000000;entryDx=0;entryDy=0;entryPerimeter=0;labelBackgroundColor=#ffffff;" target="validation" value="validates IDs and&lt;div&gt;&amp;nbsp;stored values&lt;/div&gt;">
-          <mxGeometry relative="1" as="geometry">
-            <mxPoint y="-12" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="server" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;div style=&quot;text-align: center;&quot;&gt;&lt;b style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;LibraryServer&lt;/b&gt;&lt;/div&gt;&lt;hr style=&quot;text-align: center;&quot;&gt;- PORT: int {static, readOnly}&lt;br&gt;- PUBLIC_DIR: String {static, readOnly}&lt;br&gt;- storage: FileStorage {static, readOnly}&lt;br&gt;- service: LibraryService {static, readOnly}&lt;hr&gt;+ main(args: String[]): void {static} throws Exception&lt;br&gt;- wrap(h: ApiHandler): HttpHandler {static}&lt;br&gt;- handleBorrow(ex: HttpExchange): void {static}" vertex="1">
-          <mxGeometry height="220" width="290" x="715" y="50" as="geometry" />
-        </mxCell>
-        <mxCell id="api" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fontSize=13;fillColor=#f5f5f5;strokeColor=#666666;" value="&lt;div style=&quot;text-align: center;&quot;&gt;&lt;i style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;&amp;lt;&amp;lt;functional interface&amp;gt;&amp;gt;&lt;/i&gt;&lt;/div&gt;&lt;b&gt;&lt;div style=&quot;text-align: center;&quot;&gt;&lt;b style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;LibraryServer.ApiHandler {private}&lt;/b&gt;&lt;/div&gt;&lt;/b&gt;&lt;hr&gt;+ handle(ex: HttpExchange): void throws IOException" vertex="1">
-          <mxGeometry height="100" width="330" x="90" y="420" as="geometry" />
-        </mxCell>
-        <mxCell id="static" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;div style=&quot;text-align: center;&quot;&gt;&lt;b style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;LibraryServer.StaticHandler {static}&lt;/b&gt;&lt;/div&gt;&lt;hr style=&quot;text-align: center;&quot;&gt;+ handle(ex: HttpExchange): void throws IOException {override}&lt;br&gt;- findPublicRoot(): Path throws IOException&lt;br&gt;- guessMime(path: String): String" vertex="1">
-          <mxGeometry height="125" width="330" x="90" y="50" as="geometry" />
-        </mxCell>
-        <mxCell id="http" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fontSize=13;fillColor=#f5f5f5;strokeColor=#666666;" value="&lt;div style=&quot;text-align: center;&quot;&gt;&lt;i style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;&amp;lt;&amp;lt;interface&amp;gt;&amp;gt;&lt;/i&gt;&lt;/div&gt;&lt;b&gt;&lt;div style=&quot;text-align: center;&quot;&gt;&lt;b style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;HttpHandler (JDK)&lt;/b&gt;&lt;/div&gt;&lt;/b&gt;&lt;hr style=&quot;text-align: center;&quot;&gt;+ handle(exchange: HttpExchange): void throws IOException" vertex="1">
-          <mxGeometry height="110" width="330" x="90" y="250" as="geometry" />
-        </mxCell>
-        <mxCell id="service" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;div style=&quot;text-align: center;&quot;&gt;&lt;b style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;LibraryService&lt;/b&gt;&lt;/div&gt;&lt;hr&gt;- borrowingPolicy: BorrowingPolicy&lt;br&gt;- reservationPolicy: ReservationPolicy&lt;br&gt;- penaltyPolicy: PenaltyPolicy&lt;br&gt;- registrationPolicy: RegistrationPolicy&lt;br&gt;- storage: FileStorage {readOnly}&lt;br&gt;- students: Map&amp;lt;String, Student&amp;gt; {readOnly}&lt;br&gt;- books: Map&amp;lt;String, Book&amp;gt; {readOnly}&lt;br&gt;- borrowings: Map&amp;lt;String, BorrowingRecord&amp;gt; {readOnly}&lt;br&gt;- reservations: Map&amp;lt;String, Reservation&amp;gt; {readOnly}&lt;br&gt;- receipts: Map&amp;lt;String, DigitalReceipt&amp;gt; {readOnly}&lt;br&gt;- borrowSeq: int&lt;br&gt;- receiptSeq: int&lt;br&gt;- reservationSeq: int&lt;br&gt;- sessions: Map&amp;lt;String, String&amp;gt; {readOnly}&lt;hr&gt;+ LibraryService(storage: FileStorage)&lt;br&gt;- load(): void&lt;br&gt;+ persist(): void&lt;br&gt;+ createSession(studentId: String): String&lt;br&gt;+ studentIdForToken(token: String): String&lt;br&gt;+ destroySession(token: String): void&lt;br&gt;+ registerStudent(studentId: String, fullName: String, phone: String, agreed: boolean): Map&amp;lt;String, Object&amp;gt;&lt;br&gt;+ loginStudent(studentId: String): Map&amp;lt;String, Object&amp;gt;&lt;br&gt;+ listBooks(search: String, category: String): List&amp;lt;Map&amp;lt;String, Object&amp;gt;&amp;gt;&lt;br&gt;+ getBook(bookId: String): Book&lt;br&gt;+ listCategories(): List&amp;lt;String&amp;gt;&lt;br&gt;+ borrowBook(studentId: String, bookId: String): Map&amp;lt;String, Object&amp;gt;&lt;br&gt;+ returnBook(studentId: String, recordId: String, damageCategory: String): Map&amp;lt;String, Object&amp;gt;&lt;br&gt;+ extendBorrowing(studentId: String, recordId: String): Map&amp;lt;String, Object&amp;gt;&lt;br&gt;+ createReservation(studentId: String, bookId: String): Map&amp;lt;String, Object&amp;gt;&lt;br&gt;+ cancelReservation(studentId: String, reservationId: String): Map&amp;lt;String, Object&amp;gt;&lt;br&gt;+ borrowReservedBook(studentId: String, reservationId: String): Map&amp;lt;String, Object&amp;gt;&lt;br&gt;+ getProfile(studentId: String): Map&amp;lt;String, Object&amp;gt;&lt;br&gt;+ getBorrowedBooks(studentId: String): List&amp;lt;Map&amp;lt;String, Object&amp;gt;&amp;gt;&lt;br&gt;+ getReservations(studentId: String): List&amp;lt;Map&amp;lt;String, Object&amp;gt;&amp;gt;&lt;br&gt;+ getTransactionHistory(studentId: String): List&amp;lt;Map&amp;lt;String, Object&amp;gt;&amp;gt;&lt;br&gt;+ getReceipts(studentId: String): List&amp;lt;Map&amp;lt;String, Object&amp;gt;&amp;gt;&lt;br&gt;+ getReceipt(studentId: String, receiptNo: String): Map&amp;lt;String, Object&amp;gt;&lt;br&gt;+ getPenalties(studentId: String): List&amp;lt;Map&amp;lt;String, Object&amp;gt;&amp;gt;&lt;br&gt;+ checkAndExpireReservations(): void&lt;br&gt;+ borrowingBlockedReason(studentId: String): String&lt;br&gt;+ markBookAsLost(studentId: String, recordId: String): Map&amp;lt;String, Object&amp;gt;&lt;br&gt;+ payPenalty(studentId: String, type: String, relatedId: String): Map&amp;lt;String, Object&amp;gt;&lt;br&gt;- nextSequenceValue(current: int, field: String): int {static}" vertex="1">
-          <mxGeometry height="830" width="640" x="540" y="350" as="geometry" />
-        </mxCell>
-        <mxCell id="storage" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;div style=&quot;text-align: center;&quot;&gt;&lt;b style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;FileStorage&lt;/b&gt;&lt;/div&gt;&lt;hr&gt;+ DATA_FILE: String {static, readOnly}&lt;br&gt;+ TMP_FILE: String {static, readOnly}&lt;hr&gt;+ escape(s: String): String {static}&lt;br&gt;+ unescape(s: String): String {static}&lt;br&gt;+ splitRecord(line: String): String[] {static}&lt;br&gt;+ saveAll(content: StringBuilder): void throws IOException&lt;br&gt;+ readAllLines(): List&amp;lt;String&amp;gt; throws IOException&lt;br&gt;+ exists(): boolean" vertex="1">
-          <mxGeometry height="210" width="340" x="1320" y="100" as="geometry" />
-        </mxCell>
-        <mxCell id="student" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fontSize=13;fillColor=#fff2cc;strokeColor=#d6b656;" value="&lt;b&gt;Student&lt;/b&gt;&lt;hr&gt;- fullName: String&lt;br&gt;- phone: String&lt;br&gt;- agreedTerms: boolean&lt;br&gt;- registeredAt: String&lt;hr&gt;+ Student()&lt;br&gt;+ Student(studentId: String, fullName: String, phone: String, agreedTerms: boolean, registeredAt: String)&lt;br&gt;+ getStudentId(): String&lt;br&gt;+ setStudentId(studentId: String): void&lt;br&gt;&lt;i&gt;Additional field accessors omitted&lt;/i&gt;&lt;br&gt;~ appendStorageRecord(sb: StringBuilder): void {override}&lt;br&gt;+ setId(id: String): void {override}" vertex="1">
-          <mxGeometry height="360" width="190" x="90" y="1340" as="geometry" />
-        </mxCell>
-        <mxCell id="book" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fontSize=13;fillColor=#fff2cc;strokeColor=#d6b656;" value="&lt;b&gt;Book&lt;/b&gt;&lt;hr&gt;- title: String&lt;br&gt;- author: String&lt;br&gt;- category: String&lt;br&gt;- description: String&lt;br&gt;- coverColor: String&lt;br&gt;- status: Status&lt;br&gt;- totalCopies: int&lt;br&gt;- availableCopies: int&lt;hr&gt;+ Book()&lt;br&gt;+ Book(bookId: String, title: String, author: String, category: String, description: String, coverColor: String, status: Status, totalCopies: int, availableCopies: int)&lt;br&gt;+ getBookId(): String&lt;br&gt;+ setBookId(bookId: String): void&lt;br&gt;&lt;i&gt;Additional field accessors omitted&lt;/i&gt;&lt;br&gt;~ appendStorageRecord(sb: StringBuilder): void {override}&lt;br&gt;+ statusFromString(s: String): Status {static}&lt;br&gt;&lt;i&gt;Status: AVAILABLE, BORROWED, RESERVED&lt;/i&gt;" vertex="1">
-          <mxGeometry height="404" width="300" x="860" y="1340" as="geometry" />
-        </mxCell>
-        <mxCell id="borrowing" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fontSize=13;fillColor=#fff2cc;strokeColor=#d6b656;" value="&lt;b&gt;BorrowingRecord&lt;/b&gt;&lt;hr&gt;- studentId: String&lt;br&gt;- bookId: String&lt;br&gt;- borrowDate: String&lt;br&gt;- dueDate: String&lt;br&gt;- extended: boolean&lt;br&gt;- returnDate: String&lt;br&gt;- status: Status&lt;br&gt;- damageCategory: String&lt;br&gt;- damagePenalty: int&lt;br&gt;- overduePenalty: int&lt;br&gt;- receiptNo: String&lt;br&gt;- lost: boolean&lt;br&gt;- lostPenalty: int&lt;br&gt;- lostDate: String&lt;br&gt;- paidLost: boolean&lt;hr&gt;+ BorrowingRecord()&lt;br&gt;+ getRecordId(): String&lt;br&gt;+ setRecordId(recordId: String): void&lt;br&gt;&lt;i&gt;Additional field accessors omitted&lt;/i&gt;&lt;br&gt;~ appendStorageRecord(sb: StringBuilder): void {override}&lt;br&gt;+ settle(studentId: String): Map&amp;lt;String, Object&amp;gt; {override}&lt;br&gt;+ statusFromString(s: String): Status {static}&lt;br&gt;&lt;i&gt;Status: ACTIVE, RETURNED, OVERDUE, LOST&lt;/i&gt;" vertex="1">
-          <mxGeometry height="524" width="300" x="420" y="1340" as="geometry" />
-        </mxCell>
-        <mxCell id="reservation" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fontSize=13;fillColor=#fff2cc;strokeColor=#d6b656;" value="&lt;b&gt;Reservation&lt;/b&gt;&lt;hr&gt;- studentId: String&lt;br&gt;- bookId: String&lt;br&gt;- reserveDate: String&lt;br&gt;- expiryDate: String&lt;br&gt;- status: Status&lt;br&gt;- expiredPenalty: int&lt;br&gt;- paidExpired: boolean&lt;hr&gt;+ Reservation()&lt;br&gt;+ Reservation(reservationId: String, studentId: String, bookId: String, reserveDate: String, expiryDate: String, status: Status, expiredPenalty: int, paidExpired: boolean)&lt;br&gt;+ getReservationId(): String&lt;br&gt;+ setReservationId(reservationId: String): void&lt;br&gt;&lt;i&gt;Additional field accessors omitted&lt;/i&gt;&lt;br&gt;~ appendStorageRecord(sb: StringBuilder): void {override}&lt;br&gt;+ settle(studentId: String): Map&amp;lt;String, Object&amp;gt; {override}&lt;br&gt;+ isActive(): boolean&lt;br&gt;+ statusFromString(s: String): Status {static}&lt;br&gt;&lt;i&gt;Status: WAITING, ACTIVE, CANCELED, COMPLETED, EXPIRED&lt;/i&gt;" vertex="1">
-          <mxGeometry height="390" width="350" x="1300" y="1340" as="geometry" />
-        </mxCell>
-        <mxCell id="receipt" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fontSize=13;fillColor=#fff2cc;strokeColor=#d6b656;" value="&lt;b&gt;DigitalReceipt&lt;/b&gt;&lt;hr&gt;- studentId: String&lt;br&gt;- studentName: String&lt;br&gt;- bookId: String&lt;br&gt;- bookTitle: String&lt;br&gt;- author: String&lt;br&gt;- borrowDateTime: String&lt;br&gt;- dueDate: String&lt;br&gt;- duration: String&lt;br&gt;- status: String&lt;br&gt;- returnDate: String&lt;hr&gt;+ DigitalReceipt()&lt;br&gt;+ DigitalReceipt(receiptNo: String, studentId: String, studentName: String, bookId: String, bookTitle: String, author: String, borrowDateTime: String, dueDate: String, duration: String, status: String, returnDate: String)&lt;br&gt;+ getReceiptNo(): String&lt;br&gt;+ setReceiptNo(receiptNo: String): void&lt;br&gt;&lt;i&gt;Additional field accessors omitted&lt;/i&gt;&lt;br&gt;~ appendStorageRecord(sb: StringBuilder): void {override}&lt;br&gt;- validateReturnDate(returnDate: String, borrowDateTime: String): void {static}&lt;br&gt;- validateDueDate(dueDate: String, borrowDateTime: String): void {static}" vertex="1">
-          <mxGeometry height="480" width="265" x="705" y="2440" as="geometry" />
-        </mxCell>
-        <mxCell id="validation" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fontSize=13;fillColor=#f5f5f5;strokeColor=#666666;" value="&lt;div style=&quot;text-align: center;&quot;&gt;&lt;i&gt;&amp;lt;&amp;lt;utility&amp;gt;&amp;gt;&lt;/i&gt;&lt;/div&gt;&lt;b&gt;&lt;div style=&quot;text-align: center;&quot;&gt;~ Validation {leaf}&lt;/div&gt;&lt;/b&gt;&lt;hr&gt;- Validation()&lt;br&gt;~ requireText(value: String, field: String): String {static}&lt;br&gt;~ requireStudentId(value: String): String {static}&lt;br&gt;~ requireFullName(value: String): String {static}&lt;br&gt;~ requirePhone(value: String): String {static}&lt;br&gt;~ requireDate(value: String, field: String): String {static}&lt;br&gt;~ optionalDate(value: String, field: String): String {static}&lt;br&gt;~ requireTimestamp(value: String, field: String): String {static}&lt;br&gt;~ requireNonNegative(value: int, field: String): int {static}&lt;br&gt;~ requireValue&amp;lt;T&amp;gt;(value: T, field: String): T {static}&lt;br&gt;~ requireOrderedDates(earlier: String, later: String, message: String): void {static}" vertex="1">
-          <mxGeometry height="330" width="330" x="90" y="760" as="geometry" />
-        </mxCell>
-        <mxCell id="console" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fontSize=13;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;b&gt;&lt;div style=&quot;text-align: center;&quot;&gt;+ LibraryConsole&lt;/div&gt;&lt;/b&gt;&lt;hr&gt;+ main(args: String[]): void {static}&lt;br&gt;- runBorrowFlow(input: Scanner, service: LibraryService, register: boolean): void {static}&lt;br&gt;- isSuccessful(result: Map&amp;lt;String, Object&amp;gt;): boolean {static}" vertex="1">
-          <mxGeometry height="150" width="330" x="1800" y="100" as="geometry" />
-        </mxCell>
-        <mxCell id="e_student_validation" edge="1" parent="1" source="student" style="rounded=0;html=1;strokeColor=#555555;fontSize=12;dashed=1;endArrow=open;exitX=0.23684211;exitY=0.00000000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.13636364;entryY=1.00000000;entryDx=0;entryDy=0;entryPerimeter=0;labelBackgroundColor=#ffffff;" target="validation" value="validates fields">
-          <mxGeometry relative="1" x="-0.5" as="geometry">
-            <mxPoint x="63" as="offset" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_book_validation" edge="1" parent="1" source="book" style="rounded=0;html=1;strokeColor=#555555;fontSize=12;dashed=1;endArrow=open;exitX=0.13333333;exitY=0.00000000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.72727273;entryY=1.00000000;entryDx=0;entryDy=0;entryPerimeter=0;labelBackgroundColor=#ffffff;" target="validation" value="validates fields">
-          <mxGeometry relative="1" x="-0.2073" as="geometry">
-            <mxPoint y="-12" as="offset" />
-            <Array as="points">
-              <mxPoint x="900" y="1300" />
-              <mxPoint x="330" y="1300" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_borrow_validation" edge="1" parent="1" source="borrowing" style="rounded=0;html=1;strokeColor=#555555;fontSize=12;dashed=1;endArrow=open;exitX=0.16666667;exitY=0.00000000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.72727273;entryY=1.00000000;entryDx=0;entryDy=0;entryPerimeter=0;labelBackgroundColor=#ffffff;" target="validation" value="validates fields">
-          <mxGeometry relative="1" x="-0.4359" as="geometry">
-            <mxPoint y="-12" as="offset" />
-            <Array as="points">
-              <mxPoint x="470" y="1300" />
-              <mxPoint x="330" y="1300" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_reservation_validation" edge="1" parent="1" source="reservation" style="rounded=0;html=1;strokeColor=#555555;fontSize=12;dashed=1;endArrow=open;exitX=0.14705882;exitY=0.00000000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.72727273;entryY=1.00000000;entryDx=0;entryDy=0;entryPerimeter=0;labelBackgroundColor=#ffffff;" target="validation" value="validates fields">
-          <mxGeometry relative="1" x="-0.1339" as="geometry">
-            <mxPoint y="-12" as="offset" />
-            <Array as="points">
-              <mxPoint x="1350" y="1340" />
-              <mxPoint x="1350" y="1300" />
-              <mxPoint x="330" y="1300" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_receipt_validation" edge="1" parent="1" source="receipt" style="rounded=0;html=1;strokeColor=#555555;fontSize=12;dashed=1;endArrow=open;exitX=0;exitY=0.75;exitDx=0;exitDy=0;entryX=0.00000000;entryY=0.50000000;entryDx=0;entryDy=0;entryPerimeter=0;labelBackgroundColor=#ffffff;" value="validates fields">
-          <mxGeometry relative="1" x="-0.7451" as="geometry">
-            <mxPoint y="-12" as="offset" />
-            <Array as="points">
-              <mxPoint x="40" y="2800" />
-              <mxPoint x="40" y="925" />
-            </Array>
-            <mxPoint x="695" y="2829.1891888" as="sourcePoint" />
-            <mxPoint x="80" y="924.9999999999998" as="targetPoint" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_console_service" edge="1" parent="1" source="console" style="rounded=0;html=1;strokeColor=#555555;fontSize=12;dashed=1;endArrow=open;exitX=0.12121212;exitY=1.00000000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.00000000;entryY=0.05421687;entryDx=0;entryDy=0;entryPerimeter=0;labelBackgroundColor=#ffffff;" target="service" value="runs borrow flow">
-          <mxGeometry relative="1" x="0.1801" as="geometry">
-            <mxPoint y="-12" as="offset" />
-            <Array as="points">
-              <mxPoint x="1840" y="395" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="jsonutil" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fontSize=13;fillColor=#f5f5f5;strokeColor=#666666;" value="&lt;div style=&quot;text-align: center;&quot;&gt;&lt;b style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;LibraryServer.JsonUtil {static}&lt;/b&gt;&lt;/div&gt;&lt;hr&gt;~ toJson(o: Object): String {static}&lt;br&gt;- write(sb: StringBuilder, value: Object): void {static}&lt;br&gt;- quote(s: String): String {static}" vertex="1">
-          <mxGeometry height="110" width="330" x="90" y="580" as="geometry" />
-        </mxCell>
-        <mxCell id="e_server_json" edge="1" parent="1" source="server" style="rounded=0;html=1;strokeColor=#555555;fontSize=12;dashed=1;endArrow=open;exitX=0.00000000;exitY=0.96363636;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.00000000;entryY=0.50000000;entryDx=0;entryDy=0;entryPerimeter=0;labelBackgroundColor=#ffffff;" target="jsonutil" value="uses JSON encoder">
-          <mxGeometry relative="1" x="-0.6632" as="geometry">
-            <mxPoint y="-12" as="offset" />
-            <Array as="points">
-              <mxPoint x="490" y="262" />
-              <mxPoint x="490" y="635" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="entity" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fontSize=13;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;div style=&quot;text-align: center;&quot;&gt;&lt;b&gt;&lt;i&gt;LibraryEntity&lt;/i&gt;&lt;/b&gt;&lt;/div&gt;&lt;hr&gt;- id: String&lt;hr&gt;# LibraryEntity()&lt;br&gt;+ getId(): String&lt;br&gt;+ setId(id: String): void&lt;br&gt;# setEntityId(id: String, fieldName: String): void {leaf}&lt;br&gt;&lt;i&gt;~ appendStorageRecord(sb: StringBuilder): void&lt;/i&gt;" vertex="1">
-          <mxGeometry height="182" width="430" x="620" y="2010" as="geometry" />
-        </mxCell>
-        <mxCell id="penalty" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fontSize=13;fillColor=#f5f5f5;strokeColor=#666666;" value="&lt;div style=&quot;text-align: center;&quot;&gt;&amp;lt;&amp;lt;interface&amp;gt;&amp;gt;&lt;br&gt;&lt;b&gt;PayablePenalty&lt;/b&gt;&lt;/div&gt;&lt;hr&gt;+ settle(studentId: String): Map&amp;lt;String, Object&amp;gt;&lt;br&gt;+ error(message: String): Map&amp;lt;String, Object&amp;gt; {static}" vertex="1">
-          <mxGeometry height="115" width="390" x="1215" y="2010" as="geometry" />
-        </mxCell>
-        <mxCell id="e_student_entity" edge="1" parent="1" source="student" style="rounded=0;html=1;strokeColor=#415b79;strokeWidth=2;endArrow=block;endFill=0;endSize=12;exitX=0.50000000;exitY=1.00000000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000000;entryY=0.00000000;entryDx=0;entryDy=0;entryPerimeter=0;" target="entity">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="185" y="1960" />
-              <mxPoint x="835" y="1960" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_book_entity" edge="1" parent="1" source="book" style="rounded=0;html=1;strokeColor=#415b79;strokeWidth=2;endArrow=block;endFill=0;endSize=12;exitX=0.26666667;exitY=1.00000000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000000;entryY=0.00000000;entryDx=0;entryDy=0;entryPerimeter=0;" target="entity">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="940" y="1960" />
-              <mxPoint x="835" y="1960" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_borrowing_entity" edge="1" parent="1" source="borrowing" style="rounded=0;html=1;strokeColor=#415b79;strokeWidth=2;endArrow=block;endFill=0;endSize=12;exitX=0.73333333;exitY=1.00000000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000000;entryY=0.00000000;entryDx=0;entryDy=0;entryPerimeter=0;" target="entity">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="640" y="1960" />
-              <mxPoint x="835" y="1960" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_reservation_entity" edge="1" parent="1" source="reservation" style="rounded=0;html=1;strokeColor=#415b79;strokeWidth=2;endArrow=block;endFill=0;endSize=12;exitX=0.14705882;exitY=1.00000000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000000;entryY=0.00000000;entryDx=0;entryDy=0;entryPerimeter=0;" target="entity">
-          <mxGeometry relative="1" x="0.0027" as="geometry">
-            <Array as="points">
-              <mxPoint x="1351.47" y="1960" />
-              <mxPoint x="835" y="1960" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_receipt_entity" edge="1" parent="1" source="receipt" style="rounded=0;html=1;strokeColor=#415b79;strokeWidth=2;endArrow=block;endFill=0;endSize=12;exitX=0.50000000;exitY=0.00000000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.50000000;entryY=1.00000000;entryDx=0;entryDy=0;entryPerimeter=0;" target="entity">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="e_borrowing_penalty" edge="1" parent="1" source="borrowing" style="rounded=0;html=1;strokeColor=#415b79;strokeWidth=2;endArrow=block;endFill=0;endSize=12;dashed=1;exitX=0.53333333;exitY=1.00000000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.73076923;entryY=1.00000000;entryDx=0;entryDy=0;entryPerimeter=0;" target="penalty">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="580" y="2250" />
-              <mxPoint x="1500" y="2250" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="e_reservation_penalty" edge="1" parent="1" style="rounded=0;html=1;strokeColor=#415b79;strokeWidth=2;endArrow=block;endFill=0;endSize=12;dashed=1;exitX=0.587;exitY=1.003;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.75;entryY=0;entryDx=0;entryDy=0;">
-          <mxGeometry relative="1" x="-0.0246" as="geometry">
-            <Array as="points">
-              <mxPoint x="1500.43" y="1751.6999999999998" />
-              <mxPoint x="1500.43" y="1771.6999999999998" />
-              <mxPoint x="1500.43" y="1781.6999999999998" />
-              <mxPoint x="1500.43" y="1801.6999999999998" />
-              <mxPoint x="1500.43" y="1811.6999999999998" />
-              <mxPoint x="1500.43" y="1888.83" />
-              <mxPoint x="1500.43" y="1938.83" />
-              <mxPoint x="1500.43" y="1958.83" />
-            </Array>
-            <mxPoint x="1499.9999999999998" y="1730" as="sourcePoint" />
-            <mxPoint x="1502.05" y="2008.83" as="targetPoint" />
-          </mxGeometry>
-        </mxCell>
-        <mxCell id="BorrowingPolicy" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fontSize=13;fillColor=#f5f5f5;strokeColor=#666666;" value="&lt;div style=&quot;text-align:center&quot;&gt;&amp;lt;&amp;lt;interface&amp;gt;&amp;gt;&lt;br&gt;&lt;b&gt;BorrowingPolicy&lt;/b&gt;&lt;/div&gt;&lt;hr&gt;+ maxActiveBorrowings(): int&lt;br&gt;+ initialDays(): int&lt;br&gt;+ extensionDays(): int&lt;br&gt;+ canExtend(record: BorrowingRecord): boolean&lt;br&gt;+ blockedReason(...): String" vertex="1">
-          <mxGeometry height="175" width="440" x="1720" y="430" as="geometry" />
-        </mxCell>
-        <mxCell id="StandardBorrowingPolicy" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="StandardBorrowingPolicy" vertex="1">
-          <mxGeometry height="55" width="220" x="2220" y="490" as="geometry" />
-        </mxCell>
-        <mxCell id="implements_BorrowingPolicy" edge="1" parent="1" source="StandardBorrowingPolicy" style="html=1;dashed=1;endArrow=block;endFill=0;exitX=0.00000000;exitY=0.50000000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.00000000;entryY=0.50000000;entryDx=0;entryDy=0;entryPerimeter=0;" target="BorrowingPolicy">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="uses_BorrowingPolicy" edge="1" parent="1" source="service" style="html=1;dashed=1;endArrow=open;endFill=0;exitX=1.00000000;exitY=0.15662651;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.00000000;entryY=0.28571429;entryDx=0;entryDy=0;entryPerimeter=0;" target="BorrowingPolicy">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="ReservationPolicy" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fontSize=13;fillColor=#f5f5f5;strokeColor=#666666;" value="&lt;div style=&quot;text-align:center&quot;&gt;&amp;lt;&amp;lt;interface&amp;gt;&amp;gt;&lt;br&gt;&lt;b&gt;ReservationPolicy&lt;/b&gt;&lt;/div&gt;&lt;hr&gt;+ maxActiveReservations(): int&lt;br&gt;+ expiryDate(reservedOn: LocalDate): LocalDate&lt;br&gt;+ hasExpired(expiry: LocalDate, today: LocalDate): boolean" vertex="1">
-          <mxGeometry height="140" width="440" x="1720" y="625" as="geometry" />
-        </mxCell>
-        <mxCell id="StandardReservationPolicy" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="StandardReservationPolicy" vertex="1">
-          <mxGeometry height="55" width="220" x="2220" y="667.5" as="geometry" />
-        </mxCell>
-        <mxCell id="implements_ReservationPolicy" edge="1" parent="1" source="StandardReservationPolicy" style="html=1;dashed=1;endArrow=block;endFill=0;exitX=0.00000000;exitY=0.50000000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.00000000;entryY=0.50000000;entryDx=0;entryDy=0;entryPerimeter=0;" target="ReservationPolicy">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="uses_ReservationPolicy" edge="1" parent="1" source="service" style="html=1;dashed=1;endArrow=open;endFill=0;exitX=1.00000000;exitY=0.40963855;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.00000000;entryY=0.46428571;entryDx=0;entryDy=0;entryPerimeter=0;" target="ReservationPolicy">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="PenaltyPolicy" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fontSize=13;fillColor=#f5f5f5;strokeColor=#666666;" value="&lt;div style=&quot;text-align:center&quot;&gt;&amp;lt;&amp;lt;interface&amp;gt;&amp;gt;&lt;br&gt;&lt;b&gt;PenaltyPolicy&lt;/b&gt;&lt;/div&gt;&lt;hr&gt;+ overdueDays(record: BorrowingRecord, today: LocalDate): int&lt;br&gt;+ overdueCharge(overdueDays: int): int&lt;br&gt;+ damageCharge(category: String): int&lt;br&gt;+ lostBookCharge(): int&lt;br&gt;+ expiredReservationCharge(): int" vertex="1">
-          <mxGeometry height="165" width="440" x="1720" y="785" as="geometry" />
-        </mxCell>
-        <mxCell id="StandardPenaltyPolicy" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="StandardPenaltyPolicy" vertex="1">
-          <mxGeometry height="55" width="220" x="2220" y="840" as="geometry" />
-        </mxCell>
-        <mxCell id="implements_PenaltyPolicy" edge="1" parent="1" source="StandardPenaltyPolicy" style="html=1;dashed=1;endArrow=block;endFill=0;exitX=0.00000000;exitY=0.50000000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.00000000;entryY=0.50000000;entryDx=0;entryDy=0;entryPerimeter=0;" target="PenaltyPolicy">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="uses_PenaltyPolicy" edge="1" parent="1" source="service" style="html=1;dashed=1;endArrow=open;endFill=0;exitX=1.00000000;exitY=0.60240964;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.00000000;entryY=0.39393939;entryDx=0;entryDy=0;entryPerimeter=0;" target="PenaltyPolicy">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="RegistrationPolicy" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fontSize=13;fillColor=#f5f5f5;strokeColor=#666666;" value="&lt;div style=&quot;text-align:center&quot;&gt;&amp;lt;&amp;lt;interface&amp;gt;&amp;gt;&lt;br&gt;&lt;b&gt;RegistrationPolicy&lt;/b&gt;&lt;/div&gt;&lt;hr&gt;+ rejectionReason(studentId, fullName, phone, agreed): String" vertex="1">
-          <mxGeometry height="115" width="440" x="1720" y="970" as="geometry" />
-        </mxCell>
-        <mxCell id="StandardRegistrationPolicy" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="StandardRegistrationPolicy" vertex="1">
-          <mxGeometry height="55" width="220" x="2220" y="1000" as="geometry" />
-        </mxCell>
-        <mxCell id="implements_RegistrationPolicy" edge="1" parent="1" source="StandardRegistrationPolicy" style="html=1;dashed=1;endArrow=block;endFill=0;exitX=0.00000000;exitY=0.50000000;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.00000000;entryY=0.50000000;entryDx=0;entryDy=0;entryPerimeter=0;" target="RegistrationPolicy">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="uses_RegistrationPolicy" edge="1" parent="1" source="service" style="html=1;dashed=1;endArrow=open;endFill=0;exitX=1.00000000;exitY=0.81927711;exitDx=0;exitDy=0;exitPerimeter=0;entryX=0.00000000;entryY=0.52173913;entryDx=0;entryDy=0;entryPerimeter=0;" target="RegistrationPolicy">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="DamageAssessment" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=10;fontSize=13;fillColor=#f5f5f5;strokeColor=#666666;" value="&lt;div style=&quot;text-align:center&quot;&gt;&amp;lt;&amp;lt;interface&amp;gt;&amp;gt;&lt;br&gt;&lt;b&gt;DamageAssessment&lt;/b&gt;&lt;/div&gt;&lt;hr&gt;+ charge(): int&lt;br&gt;&lt;i&gt;Implemented by NoDamageAssessment, MinorDamageAssessment, ModerateDamageAssessment, SevereDamageAssessment&lt;/i&gt;">
-          <mxGeometry height="120" width="440" x="1720" y="1160" as="geometry" />
-        </mxCell>
-        <mxCell id="NoDamageAssessment" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="NoDamageAssessment">
-          <mxGeometry height="55" width="220" x="2220" y="1075" as="geometry" />
-        </mxCell>
-        <mxCell id="MinorDamageAssessment" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="MinorDamageAssessment">
-          <mxGeometry height="55" width="220" x="2220" y="1150" as="geometry" />
-        </mxCell>
-        <mxCell id="ModerateDamageAssessment" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="ModerateDamageAssessment">
-          <mxGeometry height="55" width="220" x="2220" y="1225" as="geometry" />
-        </mxCell>
-        <mxCell id="SevereDamageAssessment" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fontStyle=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="SevereDamageAssessment">
-          <mxGeometry height="55" width="220" x="2220" y="1300" as="geometry" />
-        </mxCell>
-        <mxCell id="uses_payable_penalty" edge="1" parent="1" source="service" style="html=1;dashed=1;endArrow=open;endFill=0;exitX=1.00000000;exitY=0.91566265;exitDx=0;exitDy=0;exitPerimeter=0;entryX=1.00000000;entryY=0.49565217;entryDx=0;entryDy=0;entryPerimeter=0;labelBackgroundColor=#ffffff;" target="penalty" value="settles">
-          <mxGeometry relative="1" x="-0.6771" as="geometry">
-            <mxPoint y="-12" as="offset" />
-            <Array as="points">
-              <mxPoint x="1665" y="1110" />
-              <mxPoint x="1665" y="2067" />
-            </Array>
-          </mxGeometry>
-        </mxCell>
-      </root>
-    </mxGraphModel>
-  </diagram>
-</mxfile>
+<mxfile host="app.diagrams.net"><diagram id="LS_Class_Diagram" name="Online Library System   /   Class diagram"><mxGraphModel dx="1200" dy="900" grid="1" gridSize="10" page="1" pageWidth="1536" pageHeight="1690" background="#FFFFFF"><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+<mxCell id="v1" value="Online Library System   /   Class diagram" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#173351;strokeColor=none;fontColor=#FFFFFF;fontFamily=Arial;fontSize=29;fontStyle=1;align=left;spacingLeft=10;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="0" y="0" width="1536" height="86" as="geometry"/></mxCell>
+<mxCell id="v2" value="Production classes and interfaces    ·    + public     − private     ~ package access     ·    Operation parameters abbreviated" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#48647C;fontFamily=Arial;fontSize=16;fontStyle=0;align=left;spacingLeft=10;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="20" y="90" width="1496" height="38" as="geometry"/></mxCell>
+<mxCell id="v3" value="01    Entry points and service dependencies" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#EFF5FA;strokeColor=none;fontColor=#173351;fontFamily=Arial;fontSize=17;fontStyle=1;align=left;spacingLeft=10;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="32" y="140" width="1472" height="36" as="geometry"/></mxCell>
+<mxCell id="v4" value="" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#173351;fontColor=#173351;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="40" y="200" width="272" height="118" as="geometry"/></mxCell>
+<mxCell id="v5" value="LibraryServer" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#173351;strokeColor=#173351;fontColor=#FFFFFF;fontFamily=Arial;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="v4"><mxGeometry x="0" y="0" width="272" height="36" as="geometry"/></mxCell>
+<mxCell id="v6" value="+ main(args)&#10;− service : LibraryService&#10;− staffSessions : Map" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#173351;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;spacingLeft=10;verticalAlign=middle;spacing=0;" vertex="1" parent="v4"><mxGeometry x="0" y="36" width="272" height="82" as="geometry"/></mxCell>
+<mxCell id="v7" value="" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#173351;fontColor=#173351;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="336" y="200" width="272" height="118" as="geometry"/></mxCell>
+<mxCell id="v8" value="LibraryConsole" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#173351;strokeColor=#173351;fontColor=#FFFFFF;fontFamily=Arial;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="v7"><mxGeometry x="0" y="0" width="272" height="36" as="geometry"/></mxCell>
+<mxCell id="v9" value="+ main(args)&#10;~ run()&#10;− service : LibraryService" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#173351;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;spacingLeft=10;verticalAlign=middle;spacing=0;" vertex="1" parent="v7"><mxGeometry x="0" y="36" width="272" height="82" as="geometry"/></mxCell>
+<mxCell id="v10" value="" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#48647C;fontColor=#173351;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="928" y="200" width="272" height="118" as="geometry"/></mxCell>
+<mxCell id="v11" value="Validation" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#48647C;strokeColor=#48647C;fontColor=#FFFFFF;fontFamily=Arial;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="v10"><mxGeometry x="0" y="0" width="272" height="36" as="geometry"/></mxCell>
+<mxCell id="v12" value="~ requireStudentId(value)&#10;~ requireDate(value, field)&#10;~ requireNonNegative(…)" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#173351;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;spacingLeft=10;verticalAlign=middle;spacing=0;" vertex="1" parent="v10"><mxGeometry x="0" y="36" width="272" height="82" as="geometry"/></mxCell>
+<mxCell id="v13" value="" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#48647C;fontColor=#173351;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="1224" y="200" width="272" height="118" as="geometry"/></mxCell>
+<mxCell id="v14" value="«interface» PayablePenalty" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#48647C;strokeColor=#48647C;fontColor=#FFFFFF;fontFamily=Arial;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="v13"><mxGeometry x="0" y="0" width="272" height="36" as="geometry"/></mxCell>
+<mxCell id="v15" value="+ settle(studentId)&#10;No production implementation.&#10;Staff settle via LibraryService." style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#173351;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;spacingLeft=10;verticalAlign=middle;spacing=0;" vertex="1" parent="v13"><mxGeometry x="0" y="36" width="272" height="82" as="geometry"/></mxCell>
+<mxCell id="v16" value="" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#EFF5FA;strokeColor=#173351;fontColor=#173351;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="40" y="374" width="1456" height="112" as="geometry"/></mxCell>
+<mxCell id="v17" value="LibraryService" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#173351;strokeColor=#173351;fontColor=#FFFFFF;fontFamily=Arial;fontSize=19;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="v16"><mxGeometry x="0" y="0" width="1456" height="36" as="geometry"/></mxCell>
+<mxCell id="v18" value="+ registerStudent(…)     + loginStudent(…)     + listBooks(…)     + borrowBook(…)     + extendBorrowing(…)     + reserveOrThrow(…)     + borrowReservedBook(…)     + cancelReservation(…)&#10;+ requestReturn(…)     + confirmReturn(…)     + confirmLost(…)     + confirmPenaltySettlement(…)     + getStaffOverview()     + getTransactionHistory(…)     + persist()" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#173351;fontFamily=Arial;fontSize=15;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="v16"><mxGeometry x="10" y="41" width="1436" height="62" as="geometry"/></mxCell>
+<mxCell id="e19" edge="1" parent="1" source="v4" target="v16" style="edgeStyle=none;rounded=0;strokeWidth=1.6;strokeColor=#48647C;dashed=0;endArrow=open;endFill=0;endSize=10;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.09340659340659341;entryY=0;entryPerimeter=0;"><mxGeometry relative="1" as="geometry"><mxPoint x="176" y="318" as="sourcePoint"/><mxPoint x="176" y="374" as="targetPoint"/><Array as="points"></Array></mxGeometry></mxCell>
+<mxCell id="e20" edge="1" parent="1" source="v7" target="v16" style="edgeStyle=none;rounded=0;strokeWidth=1.6;strokeColor=#48647C;dashed=0;endArrow=open;endFill=0;endSize=10;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.2967032967032967;entryY=0;entryPerimeter=0;"><mxGeometry relative="1" as="geometry"><mxPoint x="472" y="318" as="sourcePoint"/><mxPoint x="472" y="374" as="targetPoint"/><Array as="points"></Array></mxGeometry></mxCell>
+<mxCell id="e21" edge="1" parent="1" source="v16" target="v10" style="edgeStyle=none;rounded=0;strokeWidth=1.6;strokeColor=#48647C;dashed=1;endArrow=open;endFill=0;endSize=10;exitX=0.7032967032967034;exitY=0;exitPerimeter=0;entryX=0.5;entryY=1;entryPerimeter=0;"><mxGeometry relative="1" as="geometry"><mxPoint x="1064" y="374" as="sourcePoint"/><mxPoint x="1064" y="318" as="targetPoint"/><Array as="points"></Array></mxGeometry></mxCell>
+<mxCell id="v22" value="Server internals&#10;ApiHandler · StaticHandler&#10;JsonUtil · ValueWriter&lt;T&gt;" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#48647C;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="632" y="201" width="272" height="116" as="geometry"/></mxCell>
+<mxCell id="v23" value="" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#07675E;fontColor=#173351;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="40" y="556" width="272" height="158" as="geometry"/></mxCell>
+<mxCell id="v24" value="«interface» RegistrationPolicy" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#07675E;strokeColor=#07675E;fontColor=#FFFFFF;fontFamily=Arial;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="v23"><mxGeometry x="0" y="0" width="272" height="36" as="geometry"/></mxCell>
+<mxCell id="v25" value="+ rejectionReason(…)" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#173351;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;spacingLeft=10;verticalAlign=middle;spacing=0;" vertex="1" parent="v23"><mxGeometry x="0" y="36" width="272" height="122" as="geometry"/></mxCell>
+<mxCell id="e26" edge="1" parent="1" source="v16" target="v23" style="edgeStyle=none;rounded=0;strokeWidth=1.6;strokeColor=#48647C;dashed=0;endArrow=open;endFill=0;endSize=10;exitX=0.09340659340659341;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;"><mxGeometry relative="1" as="geometry"><mxPoint x="176" y="486" as="sourcePoint"/><mxPoint x="176" y="556" as="targetPoint"/><Array as="points"></Array></mxGeometry></mxCell>
+<mxCell id="v27" value="1" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#173351;fontFamily=Arial;fontSize=15;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="182" y="520" width="24" height="22" as="geometry"/></mxCell>
+<mxCell id="v28" value="" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#173351;fontColor=#173351;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="40" y="772" width="272" height="100" as="geometry"/></mxCell>
+<mxCell id="v29" value="StandardRegistrationPolicy" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#173351;strokeColor=#173351;fontColor=#FFFFFF;fontFamily=Arial;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="v28"><mxGeometry x="0" y="0" width="272" height="36" as="geometry"/></mxCell>
+<mxCell id="v30" value="Validates ID, name, phone&#10;and acceptance of terms." style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#173351;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;spacingLeft=10;verticalAlign=middle;spacing=0;" vertex="1" parent="v28"><mxGeometry x="0" y="36" width="272" height="64" as="geometry"/></mxCell>
+<mxCell id="e31" edge="1" parent="1" source="v28" target="v23" style="edgeStyle=none;rounded=0;strokeWidth=1.6;strokeColor=#48647C;dashed=1;endArrow=blockThin;endFill=0;endSize=10;exitX=0.5;exitY=0;exitPerimeter=0;entryX=0.5;entryY=1;entryPerimeter=0;"><mxGeometry relative="1" as="geometry"><mxPoint x="176" y="772" as="sourcePoint"/><mxPoint x="176" y="714" as="targetPoint"/><Array as="points"></Array></mxGeometry></mxCell>
+<mxCell id="v32" value="" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#07675E;fontColor=#173351;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="336" y="556" width="272" height="158" as="geometry"/></mxCell>
+<mxCell id="v33" value="«interface» BorrowingPolicy" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#07675E;strokeColor=#07675E;fontColor=#FFFFFF;fontFamily=Arial;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="v32"><mxGeometry x="0" y="0" width="272" height="36" as="geometry"/></mxCell>
+<mxCell id="v34" value="+ maxActiveBorrowings()&#10;+ extensionRejection(…)&#10;+ extendedDueDate(loan)&#10;+ blockedReason(…)" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#173351;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;spacingLeft=10;verticalAlign=middle;spacing=0;" vertex="1" parent="v32"><mxGeometry x="0" y="36" width="272" height="122" as="geometry"/></mxCell>
+<mxCell id="e35" edge="1" parent="1" source="v16" target="v32" style="edgeStyle=none;rounded=0;strokeWidth=1.6;strokeColor=#48647C;dashed=0;endArrow=open;endFill=0;endSize=10;exitX=0.2967032967032967;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;"><mxGeometry relative="1" as="geometry"><mxPoint x="472" y="486" as="sourcePoint"/><mxPoint x="472" y="556" as="targetPoint"/><Array as="points"></Array></mxGeometry></mxCell>
+<mxCell id="v36" value="1" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#173351;fontFamily=Arial;fontSize=15;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="478" y="520" width="24" height="22" as="geometry"/></mxCell>
+<mxCell id="v37" value="" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#173351;fontColor=#173351;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="336" y="772" width="272" height="100" as="geometry"/></mxCell>
+<mxCell id="v38" value="StandardBorrowingPolicy" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#173351;strokeColor=#173351;fontColor=#FFFFFF;fontFamily=Arial;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="v37"><mxGeometry x="0" y="0" width="272" height="36" as="geometry"/></mxCell>
+<mxCell id="v39" value="Two active loans · three days&#10;One two-day extension" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#173351;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;spacingLeft=10;verticalAlign=middle;spacing=0;" vertex="1" parent="v37"><mxGeometry x="0" y="36" width="272" height="64" as="geometry"/></mxCell>
+<mxCell id="e40" edge="1" parent="1" source="v37" target="v32" style="edgeStyle=none;rounded=0;strokeWidth=1.6;strokeColor=#48647C;dashed=1;endArrow=blockThin;endFill=0;endSize=10;exitX=0.5;exitY=0;exitPerimeter=0;entryX=0.5;entryY=1;entryPerimeter=0;"><mxGeometry relative="1" as="geometry"><mxPoint x="472" y="772" as="sourcePoint"/><mxPoint x="472" y="714" as="targetPoint"/><Array as="points"></Array></mxGeometry></mxCell>
+<mxCell id="v41" value="" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#07675E;fontColor=#173351;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="632" y="556" width="272" height="158" as="geometry"/></mxCell>
+<mxCell id="v42" value="«interface» ReservationPolicy" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#07675E;strokeColor=#07675E;fontColor=#FFFFFF;fontFamily=Arial;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="v41"><mxGeometry x="0" y="0" width="272" height="36" as="geometry"/></mxCell>
+<mxCell id="v43" value="+ maxActiveReservations()&#10;+ expiryDate(reservedOn)&#10;+ hasExpired(expiry, today)&#10;+ canPromote(freeCopies, eligible)" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#173351;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;spacingLeft=10;verticalAlign=middle;spacing=0;" vertex="1" parent="v41"><mxGeometry x="0" y="36" width="272" height="122" as="geometry"/></mxCell>
+<mxCell id="e44" edge="1" parent="1" source="v16" target="v41" style="edgeStyle=none;rounded=0;strokeWidth=1.6;strokeColor=#48647C;dashed=0;endArrow=open;endFill=0;endSize=10;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;"><mxGeometry relative="1" as="geometry"><mxPoint x="768" y="486" as="sourcePoint"/><mxPoint x="768" y="556" as="targetPoint"/><Array as="points"></Array></mxGeometry></mxCell>
+<mxCell id="v45" value="1" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#173351;fontFamily=Arial;fontSize=15;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="774" y="520" width="24" height="22" as="geometry"/></mxCell>
+<mxCell id="v46" value="" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#173351;fontColor=#173351;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="632" y="772" width="272" height="100" as="geometry"/></mxCell>
+<mxCell id="v47" value="StandardReservationPolicy" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#173351;strokeColor=#173351;fontColor=#FFFFFF;fontFamily=Arial;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="v46"><mxGeometry x="0" y="0" width="272" height="36" as="geometry"/></mxCell>
+<mxCell id="v48" value="Two pending requests&#10;Seven-day pickup window" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#173351;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;spacingLeft=10;verticalAlign=middle;spacing=0;" vertex="1" parent="v46"><mxGeometry x="0" y="36" width="272" height="64" as="geometry"/></mxCell>
+<mxCell id="e49" edge="1" parent="1" source="v46" target="v41" style="edgeStyle=none;rounded=0;strokeWidth=1.6;strokeColor=#48647C;dashed=1;endArrow=blockThin;endFill=0;endSize=10;exitX=0.5;exitY=0;exitPerimeter=0;entryX=0.5;entryY=1;entryPerimeter=0;"><mxGeometry relative="1" as="geometry"><mxPoint x="768" y="772" as="sourcePoint"/><mxPoint x="768" y="714" as="targetPoint"/><Array as="points"></Array></mxGeometry></mxCell>
+<mxCell id="v50" value="" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#07675E;fontColor=#173351;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="928" y="556" width="272" height="158" as="geometry"/></mxCell>
+<mxCell id="v51" value="«interface» PenaltyPolicy" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#07675E;strokeColor=#07675E;fontColor=#FFFFFF;fontFamily=Arial;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="v50"><mxGeometry x="0" y="0" width="272" height="36" as="geometry"/></mxCell>
+<mxCell id="v52" value="+ overdueDays(record, today)&#10;+ overdueCharge(overdueDays)&#10;+ damageCharge(category)&#10;+ lostBookCharge()&#10;+ expiredReservationCharge()" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#173351;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;spacingLeft=10;verticalAlign=middle;spacing=0;" vertex="1" parent="v50"><mxGeometry x="0" y="36" width="272" height="122" as="geometry"/></mxCell>
+<mxCell id="e53" edge="1" parent="1" source="v16" target="v50" style="edgeStyle=none;rounded=0;strokeWidth=1.6;strokeColor=#48647C;dashed=0;endArrow=open;endFill=0;endSize=10;exitX=0.7032967032967034;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;"><mxGeometry relative="1" as="geometry"><mxPoint x="1064" y="486" as="sourcePoint"/><mxPoint x="1064" y="556" as="targetPoint"/><Array as="points"></Array></mxGeometry></mxCell>
+<mxCell id="v54" value="1" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#173351;fontFamily=Arial;fontSize=15;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="1070" y="520" width="24" height="22" as="geometry"/></mxCell>
+<mxCell id="v55" value="" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#173351;fontColor=#173351;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="928" y="772" width="272" height="100" as="geometry"/></mxCell>
+<mxCell id="v56" value="StandardPenaltyPolicy" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#173351;strokeColor=#173351;fontColor=#FFFFFF;fontFamily=Arial;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="v55"><mxGeometry x="0" y="0" width="272" height="36" as="geometry"/></mxCell>
+<mxCell id="v57" value="PHP 20 per overdue day&#10;Lost 1,000 · expired hold 50" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#173351;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;spacingLeft=10;verticalAlign=middle;spacing=0;" vertex="1" parent="v55"><mxGeometry x="0" y="36" width="272" height="64" as="geometry"/></mxCell>
+<mxCell id="e58" edge="1" parent="1" source="v55" target="v50" style="edgeStyle=none;rounded=0;strokeWidth=1.6;strokeColor=#48647C;dashed=1;endArrow=blockThin;endFill=0;endSize=10;exitX=0.5;exitY=0;exitPerimeter=0;entryX=0.5;entryY=1;entryPerimeter=0;"><mxGeometry relative="1" as="geometry"><mxPoint x="1064" y="772" as="sourcePoint"/><mxPoint x="1064" y="714" as="targetPoint"/><Array as="points"></Array></mxGeometry></mxCell>
+<mxCell id="v59" value="" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#07675E;fontColor=#173351;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="1224" y="556" width="272" height="158" as="geometry"/></mxCell>
+<mxCell id="v60" value="«interface» LibraryStorage" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#07675E;strokeColor=#07675E;fontColor=#FFFFFF;fontFamily=Arial;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="v59"><mxGeometry x="0" y="0" width="272" height="36" as="geometry"/></mxCell>
+<mxCell id="v61" value="+ readAllLines()&#10;+ saveAll(records)&#10;+ needsMigration()" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#173351;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;spacingLeft=10;verticalAlign=middle;spacing=0;" vertex="1" parent="v59"><mxGeometry x="0" y="36" width="272" height="122" as="geometry"/></mxCell>
+<mxCell id="e62" edge="1" parent="1" source="v16" target="v59" style="edgeStyle=none;rounded=0;strokeWidth=1.6;strokeColor=#48647C;dashed=0;endArrow=open;endFill=0;endSize=10;exitX=0.9065934065934066;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;"><mxGeometry relative="1" as="geometry"><mxPoint x="1360" y="486" as="sourcePoint"/><mxPoint x="1360" y="556" as="targetPoint"/><Array as="points"></Array></mxGeometry></mxCell>
+<mxCell id="v63" value="1" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#173351;fontFamily=Arial;fontSize=15;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="1366" y="520" width="24" height="22" as="geometry"/></mxCell>
+<mxCell id="v64" value="" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#173351;fontColor=#173351;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="1224" y="772" width="272" height="100" as="geometry"/></mxCell>
+<mxCell id="v65" value="FileStorage" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#173351;strokeColor=#173351;fontColor=#FFFFFF;fontFamily=Arial;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="v64"><mxGeometry x="0" y="0" width="272" height="36" as="geometry"/></mxCell>
+<mxCell id="v66" value="− csv : Path&#10;− legacy : Path" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#173351;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;spacingLeft=10;verticalAlign=middle;spacing=0;" vertex="1" parent="v64"><mxGeometry x="0" y="36" width="272" height="64" as="geometry"/></mxCell>
+<mxCell id="e67" edge="1" parent="1" source="v64" target="v59" style="edgeStyle=none;rounded=0;strokeWidth=1.6;strokeColor=#48647C;dashed=1;endArrow=blockThin;endFill=0;endSize=10;exitX=0.5;exitY=0;exitPerimeter=0;entryX=0.5;entryY=1;entryPerimeter=0;"><mxGeometry relative="1" as="geometry"><mxPoint x="1360" y="772" as="sourcePoint"/><mxPoint x="1360" y="714" as="targetPoint"/><Array as="points"></Array></mxGeometry></mxCell>
+<mxCell id="v68" value="" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#48647C;fontColor=#173351;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="1224" y="934" width="272" height="98" as="geometry"/></mxCell>
+<mxCell id="v69" value="CsvSnapshot" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#48647C;strokeColor=#48647C;fontColor=#FFFFFF;fontFamily=Arial;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="v68"><mxGeometry x="0" y="0" width="272" height="36" as="geometry"/></mxCell>
+<mxCell id="v70" value="~ encode(records)&#10;~ decode(csv)" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#173351;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;spacingLeft=10;verticalAlign=middle;spacing=0;" vertex="1" parent="v68"><mxGeometry x="0" y="36" width="272" height="62" as="geometry"/></mxCell>
+<mxCell id="e71" edge="1" parent="1" source="v64" target="v68" style="edgeStyle=none;rounded=0;strokeWidth=1.6;strokeColor=#48647C;dashed=1;endArrow=open;endFill=0;endSize=10;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;"><mxGeometry relative="1" as="geometry"><mxPoint x="1360" y="872" as="sourcePoint"/><mxPoint x="1360" y="934" as="targetPoint"/><Array as="points"></Array></mxGeometry></mxCell>
+<mxCell id="v72" value="" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#07675E;fontColor=#173351;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="928" y="934" width="272" height="98" as="geometry"/></mxCell>
+<mxCell id="v73" value="«interface» DamageAssessment" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#07675E;strokeColor=#07675E;fontColor=#FFFFFF;fontFamily=Arial;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="v72"><mxGeometry x="0" y="0" width="272" height="36" as="geometry"/></mxCell>
+<mxCell id="v74" value="+ charge() : int" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#173351;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;spacingLeft=10;verticalAlign=middle;spacing=0;" vertex="1" parent="v72"><mxGeometry x="0" y="36" width="272" height="62" as="geometry"/></mxCell>
+<mxCell id="e75" edge="1" parent="1" source="v55" target="v72" style="edgeStyle=none;rounded=0;strokeWidth=1.6;strokeColor=#48647C;dashed=0;endArrow=open;endFill=0;endSize=10;exitX=0.5;exitY=1;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;"><mxGeometry relative="1" as="geometry"><mxPoint x="1064" y="872" as="sourcePoint"/><mxPoint x="1064" y="934" as="targetPoint"/><Array as="points"></Array></mxGeometry></mxCell>
+<mxCell id="v76" value="02    Damage charges in PHP&#10;StandardPenaltyPolicy selects an assessment by condition.&#10;FileStorage reads and replaces CSV snapshots and imports legacy TXT records." style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#48647C;fontFamily=Arial;fontSize=17;fontStyle=0;align=left;spacingLeft=10;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="40" y="926" width="844" height="108" as="geometry"/></mxCell>
+<mxCell id="v77" value="" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#173351;fontColor=#173351;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="40" y="1092" width="272" height="78" as="geometry"/></mxCell>
+<mxCell id="v78" value="NoDamageAssessment" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#173351;strokeColor=#173351;fontColor=#FFFFFF;fontFamily=Arial;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="v77"><mxGeometry x="0" y="0" width="272" height="36" as="geometry"/></mxCell>
+<mxCell id="v79" value="+ charge() : int     /     PHP 0" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#173351;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;spacingLeft=10;verticalAlign=middle;spacing=0;" vertex="1" parent="v77"><mxGeometry x="0" y="36" width="272" height="42" as="geometry"/></mxCell>
+<mxCell id="e80" edge="1" parent="1" source="v77" target="v72" style="edgeStyle=none;rounded=0;strokeWidth=1.6;strokeColor=#48647C;dashed=1;endArrow=blockThin;endFill=0;endSize=10;exitX=0.5;exitY=0;exitPerimeter=0;entryX=0.5;entryY=1;entryPerimeter=0;"><mxGeometry relative="1" as="geometry"><mxPoint x="176" y="1092" as="sourcePoint"/><mxPoint x="1064" y="1032" as="targetPoint"/><Array as="points"><mxPoint x="176" y="1062"/><mxPoint x="1064" y="1062"/></Array></mxGeometry></mxCell>
+<mxCell id="v81" value="" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#173351;fontColor=#173351;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="336" y="1092" width="272" height="78" as="geometry"/></mxCell>
+<mxCell id="v82" value="MinorDamageAssessment" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#173351;strokeColor=#173351;fontColor=#FFFFFF;fontFamily=Arial;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="v81"><mxGeometry x="0" y="0" width="272" height="36" as="geometry"/></mxCell>
+<mxCell id="v83" value="+ charge() : int     /     PHP 50" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#173351;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;spacingLeft=10;verticalAlign=middle;spacing=0;" vertex="1" parent="v81"><mxGeometry x="0" y="36" width="272" height="42" as="geometry"/></mxCell>
+<mxCell id="e84" edge="1" parent="1" source="v81" target="v72" style="edgeStyle=none;rounded=0;strokeWidth=1.6;strokeColor=#48647C;dashed=1;endArrow=blockThin;endFill=0;endSize=10;exitX=0.5;exitY=0;exitPerimeter=0;entryX=0.5;entryY=1;entryPerimeter=0;"><mxGeometry relative="1" as="geometry"><mxPoint x="472" y="1092" as="sourcePoint"/><mxPoint x="1064" y="1032" as="targetPoint"/><Array as="points"><mxPoint x="472" y="1062"/><mxPoint x="1064" y="1062"/></Array></mxGeometry></mxCell>
+<mxCell id="v85" value="" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#173351;fontColor=#173351;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="632" y="1092" width="272" height="78" as="geometry"/></mxCell>
+<mxCell id="v86" value="ModerateDamageAssessment" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#173351;strokeColor=#173351;fontColor=#FFFFFF;fontFamily=Arial;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="v85"><mxGeometry x="0" y="0" width="272" height="36" as="geometry"/></mxCell>
+<mxCell id="v87" value="+ charge() : int     /     PHP 150" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#173351;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;spacingLeft=10;verticalAlign=middle;spacing=0;" vertex="1" parent="v85"><mxGeometry x="0" y="36" width="272" height="42" as="geometry"/></mxCell>
+<mxCell id="e88" edge="1" parent="1" source="v85" target="v72" style="edgeStyle=none;rounded=0;strokeWidth=1.6;strokeColor=#48647C;dashed=1;endArrow=blockThin;endFill=0;endSize=10;exitX=0.5;exitY=0;exitPerimeter=0;entryX=0.5;entryY=1;entryPerimeter=0;"><mxGeometry relative="1" as="geometry"><mxPoint x="768" y="1092" as="sourcePoint"/><mxPoint x="1064" y="1032" as="targetPoint"/><Array as="points"><mxPoint x="768" y="1062"/><mxPoint x="1064" y="1062"/></Array></mxGeometry></mxCell>
+<mxCell id="v89" value="" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#173351;fontColor=#173351;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="928" y="1092" width="272" height="78" as="geometry"/></mxCell>
+<mxCell id="v90" value="SevereDamageAssessment" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#173351;strokeColor=#173351;fontColor=#FFFFFF;fontFamily=Arial;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="v89"><mxGeometry x="0" y="0" width="272" height="36" as="geometry"/></mxCell>
+<mxCell id="v91" value="+ charge() : int     /     PHP 300" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#173351;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;spacingLeft=10;verticalAlign=middle;spacing=0;" vertex="1" parent="v89"><mxGeometry x="0" y="36" width="272" height="42" as="geometry"/></mxCell>
+<mxCell id="e92" edge="1" parent="1" source="v89" target="v72" style="edgeStyle=none;rounded=0;strokeWidth=1.6;strokeColor=#48647C;dashed=1;endArrow=blockThin;endFill=0;endSize=10;exitX=0.5;exitY=0;exitPerimeter=0;entryX=0.5;entryY=1;entryPerimeter=0;"><mxGeometry relative="1" as="geometry"><mxPoint x="1064" y="1092" as="sourcePoint"/><mxPoint x="1064" y="1032" as="targetPoint"/><Array as="points"><mxPoint x="1064" y="1062"/><mxPoint x="1064" y="1062"/></Array></mxGeometry></mxCell>
+<mxCell id="v93" value="03    Domain model     /     LibraryService holds 0..* of each concrete entity in ID-keyed maps." style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#EFF5FA;strokeColor=none;fontColor=#173351;fontFamily=Arial;fontSize=17;fontStyle=1;align=left;spacingLeft=10;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="32" y="1210" width="1472" height="36" as="geometry"/></mxCell>
+<mxCell id="v94" value="" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#55458C;fontColor=#173351;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="632" y="1270" width="272" height="116" as="geometry"/></mxCell>
+<mxCell id="v95" value="«abstract» LibraryEntity" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#55458C;strokeColor=#55458C;fontColor=#FFFFFF;fontFamily=Arial;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="v94"><mxGeometry x="0" y="0" width="272" height="36" as="geometry"/></mxCell>
+<mxCell id="v96" value="− id : String&#10;+ getId() : String&#10;~ appendStorageRecord(sb)" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#173351;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;spacingLeft=10;verticalAlign=middle;spacing=0;" vertex="1" parent="v94"><mxGeometry x="0" y="36" width="272" height="80" as="geometry"/></mxCell>
+<mxCell id="e97" edge="1" parent="1" source="v16" target="v94" style="edgeStyle=none;rounded=0;strokeWidth=1.6;strokeColor=#55458C;dashed=0;endArrow=open;endFill=0;endSize=10;exitX=1;exitY=0.5178571428571429;exitPerimeter=0;entryX=0.5;entryY=0;entryPerimeter=0;"><mxGeometry relative="1" as="geometry"><mxPoint x="1496" y="432" as="sourcePoint"/><mxPoint x="768" y="1270" as="targetPoint"/><Array as="points"><mxPoint x="1518" y="432"/><mxPoint x="1518" y="1256"/><mxPoint x="768" y="1256"/></Array></mxGeometry></mxCell>
+<mxCell id="v98" value="0..*" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#55458C;fontFamily=Arial;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="790" y="1246" width="65" height="22" as="geometry"/></mxCell>
+<mxCell id="v99" value="Each loan and reservation references one student and one book.&#10;A student or book may appear in many loans and reservations." style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#48647C;fontFamily=Arial;fontSize=16;fontStyle=0;align=left;spacingLeft=10;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="40" y="1270" width="540" height="116" as="geometry"/></mxCell>
+<mxCell id="v100" value="Each loan references its receipt by receiptNo.&#10;A receipt retains the student and book details from checkout." style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#48647C;fontFamily=Arial;fontSize=16;fontStyle=0;align=left;spacingLeft=10;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="942" y="1270" width="540" height="116" as="geometry"/></mxCell>
+<mxCell id="v101" value="" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#55458C;fontColor=#173351;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="40" y="1456" width="272" height="160" as="geometry"/></mxCell>
+<mxCell id="v102" value="Student" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#55458C;strokeColor=#55458C;fontColor=#FFFFFF;fontFamily=Arial;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="v101"><mxGeometry x="0" y="0" width="272" height="36" as="geometry"/></mxCell>
+<mxCell id="v103" value="− fullName : String&#10;− phone : String&#10;− agreedTerms : boolean&#10;+ getStudentId()&#10;+ getFullName()" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#173351;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;spacingLeft=10;verticalAlign=middle;spacing=0;" vertex="1" parent="v101"><mxGeometry x="0" y="36" width="272" height="124" as="geometry"/></mxCell>
+<mxCell id="e104" edge="1" parent="1" source="v101" target="v94" style="edgeStyle=none;rounded=0;strokeWidth=1.6;strokeColor=#48647C;dashed=0;endArrow=blockThin;endFill=0;endSize=10;exitX=0.5;exitY=0;exitPerimeter=0;entryX=0.5;entryY=1;entryPerimeter=0;"><mxGeometry relative="1" as="geometry"><mxPoint x="176" y="1456" as="sourcePoint"/><mxPoint x="768" y="1386" as="targetPoint"/><Array as="points"><mxPoint x="176" y="1420"/><mxPoint x="768" y="1420"/></Array></mxGeometry></mxCell>
+<mxCell id="v105" value="" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#55458C;fontColor=#173351;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="336" y="1456" width="272" height="160" as="geometry"/></mxCell>
+<mxCell id="v106" value="Book" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#55458C;strokeColor=#55458C;fontColor=#FFFFFF;fontFamily=Arial;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="v105"><mxGeometry x="0" y="0" width="272" height="36" as="geometry"/></mxCell>
+<mxCell id="v107" value="− status : Status&#10;− totalCopies : int&#10;− availableCopies : int&#10;+ getBookId()&#10;+ getAvailableCopies()" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#173351;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;spacingLeft=10;verticalAlign=middle;spacing=0;" vertex="1" parent="v105"><mxGeometry x="0" y="36" width="272" height="124" as="geometry"/></mxCell>
+<mxCell id="e108" edge="1" parent="1" source="v105" target="v94" style="edgeStyle=none;rounded=0;strokeWidth=1.6;strokeColor=#48647C;dashed=0;endArrow=blockThin;endFill=0;endSize=10;exitX=0.5;exitY=0;exitPerimeter=0;entryX=0.5;entryY=1;entryPerimeter=0;"><mxGeometry relative="1" as="geometry"><mxPoint x="472" y="1456" as="sourcePoint"/><mxPoint x="768" y="1386" as="targetPoint"/><Array as="points"><mxPoint x="472" y="1420"/><mxPoint x="768" y="1420"/></Array></mxGeometry></mxCell>
+<mxCell id="v109" value="" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#55458C;fontColor=#173351;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="632" y="1456" width="272" height="160" as="geometry"/></mxCell>
+<mxCell id="v110" value="BorrowingRecord" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#55458C;strokeColor=#55458C;fontColor=#FFFFFF;fontFamily=Arial;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="v109"><mxGeometry x="0" y="0" width="272" height="36" as="geometry"/></mxCell>
+<mxCell id="v111" value="− studentId, bookId : String&#10;− receiptNo : String&#10;− status : Status&#10;+ getRecordId()&#10;+ currentDailyUnpaidFee(today)" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#173351;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;spacingLeft=10;verticalAlign=middle;spacing=0;" vertex="1" parent="v109"><mxGeometry x="0" y="36" width="272" height="124" as="geometry"/></mxCell>
+<mxCell id="e112" edge="1" parent="1" source="v109" target="v94" style="edgeStyle=none;rounded=0;strokeWidth=1.6;strokeColor=#48647C;dashed=0;endArrow=blockThin;endFill=0;endSize=10;exitX=0.5;exitY=0;exitPerimeter=0;entryX=0.5;entryY=1;entryPerimeter=0;"><mxGeometry relative="1" as="geometry"><mxPoint x="768" y="1456" as="sourcePoint"/><mxPoint x="768" y="1386" as="targetPoint"/><Array as="points"><mxPoint x="768" y="1420"/><mxPoint x="768" y="1420"/></Array></mxGeometry></mxCell>
+<mxCell id="v113" value="" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#55458C;fontColor=#173351;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="928" y="1456" width="272" height="160" as="geometry"/></mxCell>
+<mxCell id="v114" value="Reservation" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#55458C;strokeColor=#55458C;fontColor=#FFFFFF;fontFamily=Arial;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="v113"><mxGeometry x="0" y="0" width="272" height="36" as="geometry"/></mxCell>
+<mxCell id="v115" value="− studentId, bookId : String&#10;− expiryDate : String&#10;− status : Status&#10;+ getReservationId()&#10;+ isPending()" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#173351;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;spacingLeft=10;verticalAlign=middle;spacing=0;" vertex="1" parent="v113"><mxGeometry x="0" y="36" width="272" height="124" as="geometry"/></mxCell>
+<mxCell id="e116" edge="1" parent="1" source="v113" target="v94" style="edgeStyle=none;rounded=0;strokeWidth=1.6;strokeColor=#48647C;dashed=0;endArrow=blockThin;endFill=0;endSize=10;exitX=0.5;exitY=0;exitPerimeter=0;entryX=0.5;entryY=1;entryPerimeter=0;"><mxGeometry relative="1" as="geometry"><mxPoint x="1064" y="1456" as="sourcePoint"/><mxPoint x="768" y="1386" as="targetPoint"/><Array as="points"><mxPoint x="1064" y="1420"/><mxPoint x="768" y="1420"/></Array></mxGeometry></mxCell>
+<mxCell id="v117" value="" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#FFFFFF;strokeColor=#55458C;fontColor=#173351;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="1224" y="1456" width="272" height="160" as="geometry"/></mxCell>
+<mxCell id="v118" value="DigitalReceipt" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=#55458C;strokeColor=#55458C;fontColor=#FFFFFF;fontFamily=Arial;fontSize=15;fontStyle=1;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="v117"><mxGeometry x="0" y="0" width="272" height="36" as="geometry"/></mxCell>
+<mxCell id="v119" value="− studentId, bookId : String&#10;− dueDate : String&#10;− status : String&#10;+ getReceiptNo()&#10;+ getBookTitle()" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#173351;fontFamily=Arial;fontSize=14;fontStyle=0;align=left;spacingLeft=10;verticalAlign=middle;spacing=0;" vertex="1" parent="v117"><mxGeometry x="0" y="36" width="272" height="124" as="geometry"/></mxCell>
+<mxCell id="e120" edge="1" parent="1" source="v117" target="v94" style="edgeStyle=none;rounded=0;strokeWidth=1.6;strokeColor=#48647C;dashed=0;endArrow=blockThin;endFill=0;endSize=10;exitX=0.5;exitY=0;exitPerimeter=0;entryX=0.5;entryY=1;entryPerimeter=0;"><mxGeometry relative="1" as="geometry"><mxPoint x="1360" y="1456" as="sourcePoint"/><mxPoint x="768" y="1386" as="targetPoint"/><Array as="points"><mxPoint x="1360" y="1420"/><mxPoint x="768" y="1420"/></Array></mxGeometry></mxCell>
+<mxCell id="v121" value="Solid line + hollow triangle = inheritance     •     Dashed line + hollow triangle = interface realization     •     Open arrow = association (solid) or dependency (dashed)     •     Selected members" style="shape=rectangle;html=0;whiteSpace=wrap;fillColor=none;strokeColor=none;fontColor=#48647C;fontFamily=Arial;fontSize=16;fontStyle=0;align=center;verticalAlign=middle;spacing=0;" vertex="1" parent="1"><mxGeometry x="32" y="1630" width="1472" height="42" as="geometry"/></mxCell>
+</root></mxGraphModel></diagram></mxfile>

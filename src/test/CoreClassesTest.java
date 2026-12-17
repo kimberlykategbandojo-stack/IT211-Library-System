@@ -30,6 +30,10 @@ public class CoreClassesTest {
         testDamageAssessmentVariants();
         testStaffReturnWorkflow();
         testInjectedPolicies();
+        testRegistrationAndSessions();
+        testOwnershipAndStateChanges();
+        testPolicyBoundaries();
+        testWeekdayPickupRule();
         testPolymorphicCheckpoint();
         testRequireText();
         testStudentId();
@@ -500,9 +504,185 @@ public class CoreClassesTest {
         String[] fields = FileStorage.splitRecord(saved);
         assertEquals("60", fields[11]);
         assertEquals("1000", fields[14]);
+
+        // Simulate two days passing after assessment without changing the machine clock.
+        fields[15] = today.minusDays(2).toString();
+        fields[25] = fields[15];
+        storage.lines = storage.lines.stream()
+                .map(line -> line.equals(saved) ? String.join("|", fields) : line)
+                .collect(Collectors.toUnmodifiableList());
+        service = new LibraryService(storage);
+        assertEquals(true, service.confirmPenaltySettlement("overdue", loan, "Tester").get("success"));
+        assertEquals(false, service.confirmPenaltySettlement("overdue", loan, "Tester").get("success"));
+        assertEquals(false, service.borrowBook(second, "B001").get("success"));
+        assertEquals(true, service.confirmPenaltySettlement("lost", loan, "Tester").get("success"));
+        assertEquals(false, service.createReservation(second, "B001").get("success"));
+        Map<String, Object> history = service.getTransactionHistory(second).stream()
+                .filter(row -> loan.equals(row.get("recordId"))).findFirst().orElseThrow();
+        assertEquals(10, history.get("dailyUnpaidFee"));
+        assertEquals("LOST", history.get("status"));
+        assertEquals(true, service.confirmPenaltySettlement("daily", loan, "Tester").get("success"));
+        assertEquals(false, service.confirmPenaltySettlement("daily", loan, "Tester").get("success"));
+        service = new LibraryService(storage);
+        assertEquals(null, service.borrowingBlockedReason(second));
+        assertEquals(0, service.getBook("B002").getTotalCopies());
+        assertEquals(true, service.borrowBook(second, "B001").get("success"));
         assertEquals(0, ((List<?>) service.getStaffOverview().get("pendingLostConfirmations")).size());
         assertEquals("CANCELED", service.getReservations(third).get(0).get("status"));
         assertEquals(false, service.createReservation(third, "B002").get("success"));
+    }
+
+    private static void testRegistrationAndSessions() {
+        RegistrationPolicy policy = new StandardRegistrationPolicy();
+        String id = "20261234", name = "Anne-Marie O'Neil", phone = "1234567";
+        for (String invalid : new String[]{null, " ", "1234567", "123456789", "1234567A"}) {
+            assertTrue(policy.rejectionReason(invalid, name, phone, true) != null);
+        }
+        for (String invalid : new String[]{null, " ", "Anne", "A Lee", "Anne 3Lee", "Anne -Lee"}) {
+            assertTrue(policy.rejectionReason(id, invalid, phone, true) != null);
+        }
+        for (String invalid : new String[]{null, " ", "123456", "1234567x"}) {
+            assertTrue(policy.rejectionReason(id, name, invalid, true) != null);
+        }
+        assertEquals(null, policy.rejectionReason(id, name, "+63 (912) 345-6789", true));
+        LibraryService service = new LibraryService(new MemoryStorage());
+        assertEquals(false, service.registerStudent(id, name, phone, false).get("success"));
+        assertEquals(false, service.loginStudent(id).get("success"));
+        assertInvalid(() -> service.createSession(id));
+        Map<String, Object> account = service.registerStudent(id, name, phone, true);
+        assertEquals(true, account.get("success"));
+        assertEquals(false, service.registerStudent(id, "Other Reader", phone, true).get("success"));
+        assertEquals(name, service.loginStudent(id).get("fullName"));
+        String token = (String) account.get("token");
+        assertEquals(id, service.studentIdForToken(token));
+        service.destroySession(token);
+        assertEquals(null, service.studentIdForToken(token));
+    }
+
+    private static void testOwnershipAndStateChanges() {
+        LibraryService service = new LibraryService(new MemoryStorage());
+        String owner = "20261001", other = "20261002";
+        for (String id : List.of(owner, other)) {
+            assertEquals(true, service.registerStudent(id, "Test Reader", "1234567", true).get("success"));
+        }
+        assertTrue(service.listBooks("1984", "Fiction").stream().anyMatch(b -> "B001".equals(b.get("bookId"))));
+        assertTrue(service.listBooks("orwell", "").stream().anyMatch(b -> "B001".equals(b.get("bookId"))));
+        assertTrue(service.listBooks("1984", "Nonexistent").isEmpty());
+        assertEquals(false, service.borrowBook(owner, "missing").get("success"));
+        Map<String, Object> loan = service.borrowBook(owner, "B001");
+        String record = (String) loan.get("recordId");
+        String receipt = (String) loan.get("receiptNo");
+        assertEquals(false, service.getReceipt(other, receipt).get("success"));
+        assertEquals(false, service.extendBorrowing(other, record).get("success"));
+        assertEquals(false, service.requestReturn(other, record).get("success"));
+        assertTrue(service.getTransactionHistory(other).isEmpty());
+        assertTrue(service.getReceipts(other).isEmpty());
+        assertEquals(false, service.confirmReturn(record, "none", "", "", "Staff").get("success"));
+        assertEquals(true, service.requestReturn(owner, record).get("success"));
+        assertEquals(false, service.requestReturn(owner, record).get("success"));
+        assertEquals(false, service.extendBorrowing(owner, record).get("success"));
+        assertEquals(false, service.confirmLost(record, "Staff").get("success"));
+        assertEquals(false, service.confirmReturn(record, "none", "1.50", "Repair", "Staff").get("success"));
+        assertEquals(1, service.getBook("B001").getAvailableCopies());
+        assertEquals(true, service.confirmReturn(record, "none", "", "", "Staff").get("success"));
+        assertEquals(false, service.confirmReturn(record, "none", "", "", "Staff").get("success"));
+        assertEquals(false, service.requestReturn(owner, record).get("success"));
+        assertEquals(2, service.getBook("B001").getAvailableCopies());
+        assertEquals("RETURNED", service.getReceipts(owner).get(0).get("status"));
+        assertTrue(service.getBorrowedBooks(owner).isEmpty());
+        for (String kind : List.of("damage", "overdue", "other", "lost", "daily", "unknown")) {
+            assertEquals(false, service.confirmPenaltySettlement(kind, record, "Staff").get("success"));
+        }
+
+        String hold = (String) service.reserveOrThrow(owner, "B002").get("reservationId");
+        assertEquals(false, service.borrowReservedBook(other, hold).get("success"));
+        assertEquals(true, service.cancelReservation(owner, hold).get("success"));
+        assertEquals(false, service.cancelReservation(owner, hold).get("success"));
+        assertEquals(false, service.borrowReservedBook(owner, hold).get("success"));
+        assertEquals(1, service.getBook("B002").getAvailableCopies());
+        String next = (String) service.reserveOrThrow(owner, "B002").get("reservationId");
+        assertEquals(true, service.borrowReservedBook(owner, next).get("success"));
+        assertEquals(false, service.borrowReservedBook(owner, next).get("success"));
+        assertEquals(false, service.cancelReservation(owner, next).get("success"));
+        assertEquals(1, service.getBorrowedBooks(owner).size());
+    }
+
+    /** Fixed dates make the final extension day and overdue calculations repeatable. */
+    private static void testPolicyBoundaries() {
+        BorrowingPolicy loans = new StandardBorrowingPolicy();
+        PenaltyPolicy fees = new StandardPenaltyPolicy();
+        LocalDate due = LocalDate.of(2028, 2, 29);
+        BorrowingRecord loan = new BorrowingRecord();
+        loan.setBorrowDate(due.minusDays(3).toString());
+        loan.setDueDate(due.toString());
+        loan.setStatus(BorrowingRecord.Status.ACTIVE);
+        assertEquals(0, fees.overdueDays(loan, due.minusDays(1)));
+        assertEquals(0, fees.overdueDays(loan, due));
+        assertEquals(20, fees.overdueCharge(fees.overdueDays(loan, due.plusDays(1))));
+        assertEquals(100, fees.overdueCharge(fees.overdueDays(loan, due.plusDays(5))));
+        assertEquals(null, loans.extensionRejection(loan, fees, due.plusDays(2)));
+        assertEquals(LocalDate.of(2028, 3, 2), loans.extendedDueDate(loan));
+        assertTrue(loans.extensionRejection(loan, fees, due.plusDays(3)) != null);
+        loan.setExtended(true);
+        assertTrue(loans.extensionRejection(loan, fees, due) != null);
+        loan.setReturnDate(due.plusDays(2).toString());
+        loan.setStatus(BorrowingRecord.Status.RETURNED);
+        assertEquals(2, fees.overdueDays(loan, due.plusMonths(1)));
+        loan.setDamagePenalty(50);
+        loan.setPenaltyAssessedDate(due.toString());
+        assertEquals(0, loan.currentDailyUnpaidFee(due));
+        assertEquals(15, loan.currentDailyUnpaidFee(due.plusDays(3)));
+        loan.freezeDailyFee(due.plusDays(3));
+        loan.setDamagePaid(true);
+        assertEquals(15, loan.currentDailyUnpaidFee(due.plusDays(3)));
+        loan.setDailyFeeBalance(0);
+        assertEquals(0, loan.currentDailyUnpaidFee(due.plusDays(4)));
+        assertInvalid(() -> fees.damageCharge("unknown"));
+        assertInvalid(() -> loan.setDailyFeeBalance(-1));
+
+        ReservationPolicy holds = new StandardReservationPolicy();
+        assertTrue(!holds.canPromote(0, () -> { throw new AssertionError("No copy available"); }));
+        assertTrue(!holds.canPromote(1, () -> false));
+        assertTrue(holds.canPromote(1, () -> true));
+        assertTrue(!holds.hasExpired(due, due));
+        assertTrue(holds.hasExpired(due, due.plusDays(1)));
+    }
+
+    /** Test-only rule: move a Saturday or Sunday pickup deadline to Monday. */
+    private static final class WeekdayPickupPolicy implements ReservationPolicy {
+        private final ReservationPolicy standard = new StandardReservationPolicy();
+
+        @Override public int maxActiveReservations() { return standard.maxActiveReservations(); }
+
+        @Override public LocalDate expiryDate(LocalDate reservedOn) {
+            LocalDate deadline = standard.expiryDate(reservedOn);
+            while (deadline.getDayOfWeek().getValue() > 5) deadline = deadline.plusDays(1);
+            return deadline;
+        }
+
+        @Override public boolean hasExpired(LocalDate expiry, LocalDate today) {
+            return standard.hasExpired(expiry, today);
+        }
+    }
+
+    private static void testWeekdayPickupRule() {
+        ReservationPolicy standard = new StandardReservationPolicy();
+        ReservationPolicy weekdays = new WeekdayPickupPolicy();
+        LocalDate saturday = LocalDate.of(2026, 12, 19);
+        LocalDate monday = LocalDate.of(2026, 12, 28);
+        assertEquals(monday, weekdays.expiryDate(saturday));
+        assertEquals(monday, weekdays.expiryDate(saturday.plusDays(1)));
+        assertEquals(monday, weekdays.expiryDate(saturday.plusDays(2)));
+        assertEquals(saturday.plusDays(7), standard.expiryDate(saturday));
+        assertTrue(!weekdays.hasExpired(monday, monday));
+        assertTrue(weekdays.hasExpired(monday, monday.plusDays(1)));
+
+        LibraryService service = new LibraryService(new MemoryStorage(), new StandardBorrowingPolicy(),
+                weekdays, new StandardPenaltyPolicy(), new StandardRegistrationPolicy());
+        service.registerStudent("20261001", "Test Reader", "1234567", true);
+        Map<String, Object> hold = service.reserveOrThrow("20261001", "B002");
+        LocalDate start = LocalDate.parse((String) hold.get("reserveDate"));
+        assertEquals(weekdays.expiryDate(start).toString(), hold.get("expiryDate"));
     }
 
     private static void testInjectedPolicies() {

@@ -9,7 +9,8 @@ import java.time.temporal.ChronoUnit;
  * OOP concepts demonstrated:
  *   - Encapsulation of borrowing lifecycle fields.
  *   - Enumerated status to avoid invalid state strings.
- *   - Behavioural helper (isOverdue) that belongs to the entity itself.
+ *   - Helpers for recording settlements and calculating the current unpaid
+ *     daily fee balance.
  */
 public class BorrowingRecord extends LibraryEntity {
 
@@ -18,7 +19,7 @@ public class BorrowingRecord extends LibraryEntity {
         PENDING_RETURN, // Student requested return; librarian inspection is pending
         RETURNED,  // Returned to the library
         OVERDUE,   // Active and past the due date (computed view of ACTIVE)
-        LOST       // Librarian confirmed the book as lost; carries a P1000 penalty
+        LOST       // Librarian confirmed the book as lost; a lost-book penalty is recorded
     }
 
     private String studentId;      // Owning student
@@ -29,7 +30,7 @@ public class BorrowingRecord extends LibraryEntity {
     private boolean extended;     // Has the record been extended once already?
     private String returnDate;    // ISO date returned (null/empty if not returned)
     private String returnRequestDate;
-    private Status status;        // ACTIVE or RETURNED
+    private Status status;        // Current state of this borrowing transaction
     private String damageCategory;// "none" | "minor" | "moderate" | "severe"
     private int damagePenalty;    // Peso amount charged for damage (0 if none)
     private int overduePenalty;   // Final overdue penalty at return time (0 if none)

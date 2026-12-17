@@ -24,6 +24,11 @@
  *   POST /api/borrow              -> borrow a book
  *   POST /api/return             -> submit a return request for librarian inspection
  *   POST /api/staff/confirm-return -> confirm inspected return and record penalties
+ *   POST /api/staff/login         -> log in as staff
+ *   POST /api/staff/logout        -> end the staff session
+ *   GET  /api/staff/overview      -> retrieve staff operational data
+ *   POST /api/staff/confirm-lost  -> confirm an overdue book as lost
+ *   POST /api/staff/settle-penalty -> confirm a penalty settlement
  *   POST /api/extend             -> extend a borrowing once
  *   POST /api/reserve            -> reserve an available copy or join the waitlist
  *   POST /api/cancel-reservation -> cancel an active reservation
@@ -39,7 +44,7 @@
  * this is acceptable for a college demonstration.
  *
  * Run:
- *   javac -d out src\*.java
+ *   javac -d out src\java\*.java
  *   java -cp out LibraryServer
  * Then open http://localhost:2350 in a browser.
  */
@@ -496,12 +501,11 @@ public class LibraryServer {
         }
     }
 
-    /** Parses both URL-encoded form bodies and simple key=value&... bodies. */
+    /** Parses ampersand-separated, URL-encoded key=value pairs from a request body. */
     private static Map<String, String> parseFormBody(String body) {
         Map<String, String> map = new HashMap<>();
         if (body == null || body.isEmpty()) return map;
-        // If the body starts with '{' it might be JSON; we still try to
-        // pluck key=value pairs out of the raw string for convenience.
+        // This is form parsing only; JSON request bodies are not decoded here.
         for (String pair : body.split("&")) {
             int eq = pair.indexOf('=');
             if (eq < 0) continue;

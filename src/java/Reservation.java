@@ -6,7 +6,7 @@
  *
  * OOP concepts demonstrated:
  *   - Encapsulation of reservation lifecycle.
- *   - Enumerated status (ACTIVE / CANCELED / COMPLETED).
+ *   - Enumerated status for waiting, active, canceled, completed, and expired reservations.
  *   - Behavioural helper (isActive) used by the service layer.
  */
 public class Reservation extends LibraryEntity {
@@ -16,7 +16,7 @@ public class Reservation extends LibraryEntity {
         ACTIVE,     // Currently holds the book
         CANCELED,   // Cancelled by the student
         COMPLETED,  // Converted into a borrowing transaction
-        EXPIRED     // Auto-expired after 1 week with no action; carries a penalty
+        EXPIRED     // Auto-expired after its configured pickup window; carries a penalty
     }
 
     private String studentId;

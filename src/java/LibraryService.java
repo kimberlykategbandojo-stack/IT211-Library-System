@@ -1399,12 +1399,10 @@ public class LibraryService {
     }
 
     /**
-     * Returns a non-null reason string if the student is currently blocked
-     * from borrowing / reserving, otherwise null.  A student is blocked
-     * when they have:
-     *   - any active borrowing that is overdue (book not yet returned), OR
-     *   - any unpaid lost-book penalty, OR
-     *   - any unpaid expired-reservation penalty.
+     * Returns a non-null reason if the student cannot borrow or reserve,
+     * otherwise null. The policy checks overdue active borrowings and
+     * outstanding overdue, damage, lost-book, other, daily-fee, and
+     * expired-reservation penalties.
      */
     public synchronized String borrowingBlockedReason(String studentId) {
         return borrowingPolicy.blockedReason(studentId, borrowings.values(), reservations.values(),
@@ -1415,11 +1413,9 @@ public class LibraryService {
     }
 
     /**
-     * Mark a borrowed book as lost.  The borrowing record is closed, the
-     * borrower is charged the lost-book penalty, and the
-     * book's totalCopies is decreased by one (the copy is gone).
-     * The student cannot borrow or reserve anything else until the
-     * lost-book penalty is paid via {@link #payPenalty}.
+     * Rejects student requests to mark a borrowing as lost. Only a staff
+     * member can confirm a lost book through {@link #confirmLost}, which
+     * closes the borrowing, adjusts inventory, and records penalties.
      */
     public synchronized Map<String, Object> markBookAsLost(String studentId, String recordId) {
         checkAndExpireReservations();
@@ -1521,11 +1517,7 @@ public class LibraryService {
         return res;
     }
 
-    /**
-     * Settle (pay) one penalty.  Accepts a "type" of "lost" or "expired"
-     * plus the related record id.  Marks the matching penalty as paid.
-     * This is a simulation of payment - no real money changes hands.
-     */
+    /** Student penalty payment is disabled; settlement must be confirmed by staff. */
     public synchronized Map<String, Object> payPenalty(String studentId, String type,
                                                        String relatedId) {
         Map<String, Object> res = new LinkedHashMap<>();

@@ -10,13 +10,13 @@
  *   STUDENT|studentId|fullName|phone|agreedTerms|registeredAt
  *
  *   #BOOK
- *   BOOK|bookId|title|author|category|description|coverColor|status
+ *   BOOK|bookId|title|author|category|description|coverColor|status|totalCopies|availableCopies
  *
  *   #BORROW
- *   BORROW|recordId|studentId|bookId|borrowDate|dueDate|extended|returnDate|status|damageCategory|damagePenalty|overduePenalty|receiptNo
+ *   BORROW|recordId|studentId|bookId|borrowDate|dueDate|extended|returnDate|status|damageCategory|damagePenalty|overduePenalty|receiptNo|lost|lostPenalty|lostDate|paidLost|legacyLostReport|overduePaid|damagePaid|settlementHistory|returnRequestDate|penaltyReason|otherPenalty|otherPaid|penaltyAssessedDate|dailyFeePaidThrough|dailyFeeBalance|originalDueDate
  *
  *   #RESERVE
- *   RESERVE|reservationId|studentId|bookId|reserveDate|status
+ *   RESERVE|reservationId|studentId|bookId|reserveDate|expiryDate|status|expiredPenalty|paidExpired|settlementHistory
  *
  *   #RECEIPT
  *   RECEIPT|receiptNo|studentId|studentName|bookId|bookTitle|author|borrowDateTime|dueDate|duration|status|returnDate
@@ -32,8 +32,8 @@
  *   \n ->  \n  (literal backslash + 'n' for newlines inside fields)
  *   \r ->  \r  (literal backslash + 'r' for carriage returns)
  *
- * Writes are atomic: data is written to <file>.tmp and then renamed to
- * the final path, so a crashed write cannot corrupt the existing file.
+ * Writes are staged in data/library-data.tmp. The existing data file is
+ * deleted and the temporary file is renamed into place after writing.
  */
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
@@ -124,9 +124,10 @@ public class FileStorage {
 
     // ----------------------------------------------------------------- write
     /**
-     * Atomic write: build the full file content in memory then write to a
-     * temp file and rename. The existing file is left untouched if the
-     * write fails for any reason.
+     * Write the supplied content to a temporary file, then delete the
+     * current data file and rename the temporary file into place. A failure
+     * before deleting the current file leaves it untouched; a rename failure
+     * after deletion can leave the data file missing.
      */
     public synchronized void saveAll(StringBuilder content) throws IOException {
         if (content == null) {
@@ -144,7 +145,8 @@ public class FileStorage {
             w.write(content.toString());
             w.flush();
         }
-        // Atomic rename (on most filesystems) replaces the destination.
+        // Delete the destination before renaming because renameTo behavior
+        // does not reliably replace an existing file across filesystems.
         if (dst.exists() && !dst.delete()) {
             throw new IOException("Could not remove old data file: " + dst.getAbsolutePath());
         }
@@ -156,7 +158,7 @@ public class FileStorage {
 
     // ------------------------------------------------------------------ read
     /**
-     * Read every non-empty, non-comment line of the data file.
+     * Read every line of the data file without filtering or parsing it.
      * Returns an empty list if the file does not yet exist (first run).
      */
     public synchronized List<String> readAllLines() throws IOException {

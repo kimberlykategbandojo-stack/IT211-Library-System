@@ -2,17 +2,17 @@
 
 ## 1. Project Overview
 
-The Online Library System is a local library application with a Java HTTP server, a browser-based student site, a librarian dashboard, a console interface, and a UTF-8 CSV file. Students can register, browse the catalog, borrow or reserve books, request returns, extend eligible loans, and review receipts, history, profiles, and penalties. Librarians inspect returns, review lost-book reports, and settle recorded penalties.
+The Online Library System is a local library application with a Java HTTP server, a browser-based student site, a librarian dashboard, a Swing student window, a console interface, and a UTF-8 CSV file. Students can register, browse the catalog, borrow or reserve books, request returns, extend eligible loans, and review receipts, history, profiles, and penalties. Librarians inspect returns, review lost-book reports, and settle recorded penalties.
 
 The application is a classroom demonstration. It is not intended for public deployment or real sensitive student records.
 
 ## 2. Problem Statement
 
-Manual tracking of catalog copies, student borrowing, due dates, reservations, returns, and penalties can be difficult to search and keep consistent. This project provides a single local application that records these activities and applies the same transaction rules across its web and console interfaces.
+Manual tracking of catalog copies, student borrowing, due dates, reservations, returns, and penalties can be difficult to search and keep consistent. This project provides a single local application that records these activities and applies the same transaction rules across its web, Swing and console interfaces.
 
 ## 3. Proposed Solution
 
-The Java `LibraryServer` serves the browser interface and exposes HTTP endpoints. `LibraryService` coordinates domain objects and applies injectable borrowing, reservation, penalty, and registration policies. `FileStorage` reads and writes persistent records in `data/library-data.csv`. The `LibraryConsole` offers a separate text interface that uses the same service and data file.
+The Java `LibraryServer` serves the browser interface and exposes HTTP endpoints. `LibraryService` coordinates domain objects and applies injectable borrowing, reservation, penalty, and registration policies. `FileStorage` reads and writes persistent records in `data/library-data.csv`. `LibraryConsole` and `LibrarySwing` use the same service and data file for text and desktop access.
 
 ## 4. Objectives
 
@@ -40,7 +40,7 @@ The Java `LibraryServer` serves the browser interface and exposes HTTP endpoints
 - Borrowing receipts, transaction history, profiles, and penalty details.
 - Penalty records for overdue loans, damaged books, lost books, and expired reservations. The standard overdue rate is PHP 20 per day; standard fixed charges are supplied by `StandardPenaltyPolicy` and damage assessments.
 - Librarian dashboard for inventory, reservations, pending return inspections, lost-book reports, and penalty settlement.
-- Responsive student and staff web interfaces plus a console workflow.
+- Responsive student and staff web interfaces plus console and Swing student workflows.
 - Local persistence in a UTF-8 CSV file with legacy TXT import.
 
 Student borrowing and reservation limits, durations, validation, charges, and restrictions are implemented through `BorrowingPolicy`, `ReservationPolicy`, `RegistrationPolicy`, and `PenaltyPolicy`. `LibraryService` uses standard implementations by default and supports policy injection through its overloaded constructor.
@@ -52,7 +52,7 @@ The standard fixed charges are PHP 1,000 for a confirmed lost book and PHP 50 fo
 ### In scope
 
 - Local use at `http://localhost:2350`.
-- Student-facing web and console workflows.
+- Student-facing web, console and Swing workflows.
 - A librarian dashboard for operational decisions in the demonstration.
 - A sample catalog, transaction rules, and local persistence.
 
@@ -69,7 +69,7 @@ The standard fixed charges are PHP 1,000 for a confirmed lost book and PHP 50 fo
 - The server is run from the project folder so it can locate its web files and data.
 - Student sign-in uses an eight-digit ID without a password. Staff credentials are provided via environment variables. Neither authentication flow is intended for production use.
 - Web student and librarian sessions are held in memory and end when the server stops.
-- The web server and console should not be run simultaneously against the same data file.
+- Run only one of the web server, console or Swing desktop client at a time against the same data file.
 - The application records settlement decisions but does not move money.
 
 ## 8. Object-Oriented Design
@@ -78,6 +78,7 @@ The standard fixed charges are PHP 1,000 for a confirmed lost book and PHP 50 fo
 |---|---|
 | `LibraryServer` | Starts the HTTP server, routes student and staff requests, and serves static files. |
 | `LibraryConsole` | Presents the console workflow and delegates operations to the service. |
+| `LibrarySwing` | Presents student actions in a desktop window and displays service errors in dialogs. |
 | `LibraryService` | Owns application state and coordinates workflows and policies. |
 | `FileStorage` | Implements `LibraryStorage` and uses `CsvSnapshot` to load and save CSV records. |
 | `LibraryEntity` | Shared base type for persistent domain records. |

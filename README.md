@@ -17,7 +17,7 @@ java -cp out LibraryServer
 
 Open the [student site](http://localhost:2350/) and register with a fictional eight-digit ID, full name and phone number. Sign in to the [staff dashboard](http://localhost:2350/staff.html) with the credentials above. Keep the terminal open. Press **Ctrl+C** to stop the server.
 
-**Console and tests.** After stopping the server, run `java -cp out LibraryConsole` for the student menu or `java -cp out CoreClassesTest` for the automated checks.
+**Desktop, console and tests.** After compiling, run `java -cp out LibrarySwing` for the student desktop window, `java -cp out LibraryConsole` for the text menu or `java -cp out CoreClassesTest` for tests. Close the running client or server before switching. Swing uses the same CSV and needs no web server.
 
 **Data.** The first run creates `data/library-data.csv` with sample books or imports an existing `data/library-data.txt`. Back up the CSV. Run only one instance at a time. No database or extra Java libraries are required.
 
